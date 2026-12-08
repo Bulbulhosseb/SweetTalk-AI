@@ -80,11 +80,7 @@ footer{font-size:10px;color:#907e9d;text-align:center;padding:0 10px 7px;backgro
 <div id="toast"></div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app-check.js";
-import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js";
-
-/* IMPORTANT: define this helper BEFORE using it in try/catch */
+/* Load Firebase modules dynamically so import failures can be shown on screen. */
 const $ = (id) => document.getElementById(id);
 
 const firebaseConfig = {
@@ -176,6 +172,18 @@ function friendlyError(err) {
 }
 
 try {
+  setStatus("● Firebase SDK লোড হচ্ছে…", "#ffd18a");
+
+  const [appSdk, appCheckSdk, aiSdk] = await Promise.all([
+    import("https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/12.10.0/firebase-app-check.js"),
+    import("https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js")
+  ]);
+
+  const { initializeApp } = appSdk;
+  const { initializeAppCheck, ReCaptchaEnterpriseProvider } = appCheckSdk;
+  const { getAI, getGenerativeModel, GoogleAIBackend } = aiSdk;
+
   const firebaseApp = initializeApp(firebaseConfig);
 
   // App Check must be initialized before Firebase AI Logic.
