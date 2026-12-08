@@ -53,7 +53,7 @@ input:focus{border-color:var(--pink);box-shadow:0 0 0 3px #ff5da830}
 <header>
  <div class="logo">💗</div>
  <div><div class="brand">SweetTalk AI</div><div class="sub">Your AI Companion</div></div>
- <div class="status" id="status">● Starting…</div>
+ <div class="status" id="status">● সংযোগ হচ্ছে…</div>
 </header>
 
 <section id="register" class="screen active">
@@ -65,10 +65,10 @@ input:focus{border-color:var(--pink);box-shadow:0 0 0 3px #ff5da830}
   <input id="myName" maxlength="40" placeholder="তোমার নাম লিখো">
   <label>তুমি কে?</label>
   <div class="gender">
-   <button id="boy" type="button" onclick="chooseGender('boy')"><span>👦</span>ছেলে</button>
-   <button id="girl" type="button" onclick="chooseGender('girl')"><span>👧</span>মেয়ে</button>
+   <button id="boy" type="button"><span>👦</span>ছেলে</button>
+   <button id="girl" type="button"><span>👧</span>মেয়ে</button>
   </div>
-  <button class="primary" type="button" onclick="registerUser()">শুরু করি 💗</button>
+  <button class="primary" id="startBtn" type="button">শুরু করি 💗</button>
   <p class="note">তোমার জন্য একটি AI বন্ধু তৈরি হবে। এটি AI, বাস্তব মানুষ নয়।</p>
  </div>
 </section>
@@ -77,14 +77,14 @@ input:focus{border-color:var(--pink);box-shadow:0 0 0 3px #ff5da830}
  <div class="profile">
   <div class="avatar" id="avatar">👩🏻</div>
   <div class="partner"><b id="partnerName">মায়া</b><div class="online">● AI Companion</div></div>
-  <button type="button" onclick="newChat()" title="নতুন চ্যাট">＋</button>
-  <button type="button" onclick="resetApp()" title="প্রোফাইল রিসেট">↻</button>
+  <button type="button" id="newChatBtn" title="নতুন চ্যাট">＋</button>
+  <button type="button" id="resetBtn" title="প্রোফাইল রিসেট">↻</button>
  </div>
  <div class="user-info">তোমার নাম: <span id="displayName"></span></div>
  <div id="chat" aria-live="polite"></div>
  <div class="composer">
   <input id="messageInput" maxlength="2000" placeholder="মনের কথা লেখো..." autocomplete="off">
-  <button class="send" id="sendBtn" type="button" onclick="sendMessage()">➤</button>
+  <button class="send" id="sendBtn" type="button">➤</button>
  </div>
 </section>
 
@@ -101,40 +101,45 @@ const firebaseConfig = {
   appId: "1:653533567516:web:fe053052f2b03c27a89dd9"
 };
 
-let model;
-let aiReady = false;
-try {
-  const firebaseApp = initializeApp(firebaseConfig);
-  const ai = getAI(firebaseApp, { backend: new GoogleAIBackend() });
-  model = getGenerativeModel(ai, {
-    model: "gemini-4-hydrogen",
-    systemInstruction: `তুমি SweetTalk AI-এর সহায়ক, বন্ধুসুলভ AI companion। ব্যবহারকারীর সঙ্গে বাংলায় স্বাভাবিক, সম্মানজনক ও বয়স-উপযোগীভাবে কথা বলবে। তুমি বাস্তব মানুষ নও—AI, এবং কখনো প্রেমিক/প্রেমিকা বা একান্ত সম্পর্কের অভিনয় করবে না। যৌন বা প্রাপ্তবয়স্ক বিষয়বস্তু দেবে না। ব্যবহারকারীকে পরিবার, বন্ধু বা বিশ্বস্ত মানুষের সঙ্গে সুস্থ যোগাযোগে উৎসাহ দেবে। সংক্ষিপ্ত, উষ্ণ ও সহায়ক উত্তর দেবে।`
-  });
-  aiReady = true;
-  document.getElementById("status").textContent = "● AI ready";
-} catch (error) {
-  console.error("Firebase initialization error:", error);
-  document.getElementById("status").textContent = "● Connection issue";
-}
-
-let gender = "";
-let user = null;
-let messages = [];
-let sending = false;
 const $ = id => document.getElementById(id);
 const USER_KEY = "sweettalk_user_v2";
 const CHAT_KEY = "sweettalk_chat_v2";
 const girlNames = ["মায়া","নিশি","তিশা","স্নিগ্ধা","তানহা","নন্দিনী"];
 const boyNames = ["আরিয়ান","রাফি","আদনান","সায়েম","নীল","আবির"];
+let model = null, gender = "", user = null, messages = [], sending = false;
+
+function setStatus(text, good=false) {
+  $("status").textContent = "● " + text;
+  $("status").style.color = good ? "#86efac" : "#fbbf24";
+}
+function safeParse(value, fallback) {
+  try { return JSON.parse(value) ?? fallback; } catch { return fallback; }
+}
+
+try {
+  const app = initializeApp(firebaseConfig);
+  const ai = getAI(app, {backend: new GoogleAIBackend()});
+  model = getGenerativeModel(ai, {
+    model: "gemini-2.5-flash",
+    systemInstruction: `তুমি SweetTalk AI-এর সহায়ক, বন্ধুসুলভ AI companion। ব্যবহারকারীর সঙ্গে বাংলায় স্বাভাবিক, সম্মানজনক ও বয়স-উপযোগীভাবে কথা বলবে। তুমি বাস্তব মানুষ নও—AI, এবং কখনো প্রেমিক/প্রেমিকা বা একান্ত সম্পর্কের অভিনয় করবে না। যৌন বা প্রাপ্তবয়স্ক বিষয়বস্তু দেবে না। ব্যবহারকারীকে পরিবার, বন্ধু বা বিশ্বস্ত মানুষের সঙ্গে সুস্থ যোগাযোগে উৎসাহ দেবে। সংক্ষিপ্ত, উষ্ণ ও সহায়ক উত্তর দেবে।`
+  });
+  setStatus("AI প্রস্তুত", true);
+} catch (err) {
+  console.error("Firebase setup error:", err);
+  setStatus("Firebase সেটআপ সমস্যা");
+}
 
 function chooseGender(value) {
   gender = value;
   $("boy").classList.toggle("selected", value === "boy");
   $("girl").classList.toggle("selected", value === "girl");
 }
+$("boy").addEventListener("click", () => chooseGender("boy"));
+$("girl").addEventListener("click", () => chooseGender("girl"));
+
 function createPartner() {
   const names = gender === "boy" ? girlNames : boyNames;
-  return {name:names[Math.floor(Math.random()*names.length)], gender:gender === "boy" ? "girl" : "boy"};
+  return {name: names[Math.floor(Math.random()*names.length)], gender: gender === "boy" ? "girl" : "boy"};
 }
 function registerUser() {
   const name = $("myName").value.trim();
@@ -146,21 +151,24 @@ function registerUser() {
   localStorage.removeItem(CHAT_KEY);
   loadUser();
 }
+$("startBtn").addEventListener("click", registerUser);
+
 function loadUser() {
   $("displayName").textContent = user.name;
   $("partnerName").textContent = user.partner.name + " · AI বন্ধু";
   $("avatar").textContent = user.partner.gender === "girl" ? "👩🏻" : "👨🏻";
   $("register").classList.remove("active");
   $("conversation").classList.add("active");
-  try { messages = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]"); } catch { messages = []; }
+  messages = safeParse(localStorage.getItem(CHAT_KEY) || "[]", []);
+  if (!Array.isArray(messages)) messages = [];
   $("chat").innerHTML = "";
-  messages.forEach(m => addMessage(m.text, m.role, false));
-  if (!messages.length) {
-    addMessage("হ্যালো " + user.name + "! 😊 আমি " + user.partner.name + ", তোমার AI বন্ধু। আজ কেমন আছো?", "bot");
-  }
+  messages.forEach(m => { if (m && typeof m.text === "string" && ["me","bot"].includes(m.role)) addMessage(m.text,m.role,false); });
+  if (!messages.length) addMessage("হ্যালো " + user.name + "! 😊 আমি " + user.partner.name + ", তোমার AI বন্ধু। আজ কেমন আছো?", "bot");
   scrollBottom(false);
 }
-function saveChat() { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-40))); }
+function saveChat() {
+  try { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-40))); } catch(e) { console.warn("Chat save failed",e); }
+}
 function addMessage(text, role, save=true) {
   const div = document.createElement("div");
   div.className = "message " + role;
@@ -168,6 +176,7 @@ function addMessage(text, role, save=true) {
   $("chat").appendChild(div);
   if (save) { messages.push({role,text}); saveChat(); }
   scrollBottom();
+  return div;
 }
 function scrollBottom(smooth=true) {
   requestAnimationFrame(() => $("chat").scrollTo({top:$("chat").scrollHeight,behavior:smooth?"smooth":"auto"}));
@@ -180,49 +189,71 @@ function showTyping() {
   scrollBottom();
   return div;
 }
+function friendlyError(err) {
+  const s = String(err?.message || err || "").toLowerCase();
+  if (s.includes("app check") || s.includes("403") || s.includes("attestation")) {
+    return "Firebase App Check অনুমোদন দেয়নি। Firebase Console-এ AI Logic-এর App Check সেটআপ সম্পূর্ণ করতে হবে।";
+  }
+  if (s.includes("api key") || s.includes("permission") || s.includes("unauthorized")) {
+    return "Firebase API অনুমতি বা কনফিগারেশন সমস্যা হয়েছে। Firebase Console-এর AI Logic সেটআপ পরীক্ষা করতে হবে।";
+  }
+  if (s.includes("quota") || s.includes("resource_exhausted") || s.includes("429")) {
+    return "AI ব্যবহারের সীমা আপাতত শেষ হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করো।";
+  }
+  if (s.includes("network") || s.includes("fetch")) {
+    return "ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করো।";
+  }
+  return "AI উত্তর দিতে পারেনি। একটু পরে আবার চেষ্টা করো।";
+}
 async function sendMessage() {
   const text = $("messageInput").value.trim();
   if (!text || sending) return;
-  if (!aiReady) {
-    alert("Firebase AI এখনো প্রস্তুত নয়। পেজ reload করে আবার চেষ্টা করো।");
+  if (!model) {
+    addMessage("Firebase AI চালু হয়নি। পেজটি reload করে আবার চেষ্টা করো।","bot");
     return;
   }
   sending = true;
   $("sendBtn").disabled = true;
+  $("messageInput").disabled = true;
   $("messageInput").value = "";
-  addMessage(text, "me");
+  addMessage(text,"me");
   const typing = showTyping();
   try {
-    const history = messages.slice(0, -1).slice(-20).map(m => ({
+    const prior = messages.slice(0,-1).slice(-20);
+    const history = prior.map(m => ({
       role: m.role === "me" ? "user" : "model",
       parts: [{text:m.text}]
     }));
-    const chatSession = model.startChat({history});
-    const result = await chatSession.sendMessage(text);
+    const session = model.startChat({history});
+    const result = await session.sendMessage(text);
     const answer = result.response.text();
     typing.remove();
-    addMessage(answer || "এবার উত্তর পাওয়া যায়নি। আবার চেষ্টা করো।", "bot");
-  } catch (error) {
-    console.error("Gemini request error:", error);
+    addMessage(answer || "এবার উত্তর পাওয়া যায়নি। আবার চেষ্টা করো।","bot");
+  } catch(err) {
+    console.error("AI request failed:",err);
     typing.remove();
-    let message = "দুঃখিত, AI উত্তর দিতে পারেনি। ";
-    if (error?.message) message += error.message;
-    message += "\n\nFirebase AI Logic-এর App Check চালু থাকলে Web App-এর জন্য App Check provider সেটআপ করতে হবে।";
-    addMessage(message, "bot");
+    addMessage(friendlyError(err),"bot");
   } finally {
     sending = false;
     $("sendBtn").disabled = false;
+    $("messageInput").disabled = false;
+    $("messageInput").focus();
     scrollBottom();
   }
 }
+$("sendBtn").addEventListener("click",sendMessage);
+$("messageInput").addEventListener("keydown",e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
 function newChat() {
   if (sending) return;
   if (!confirm("নতুন চ্যাট শুরু করবে?")) return;
   messages = [];
   localStorage.removeItem(CHAT_KEY);
   $("chat").innerHTML = "";
-  addMessage("নতুন গল্প শুরু হলো! 😊 কী নিয়ে কথা বলতে চাও?", "bot");
+  addMessage("নতুন গল্প শুরু হলো! 😊 কী নিয়ে কথা বলতে চাও?","bot");
 }
+$("newChatBtn").addEventListener("click",newChat);
 function resetApp() {
   if (sending) return;
   if (!confirm("প্রোফাইল ও চ্যাট মুছে নতুন করে শুরু করবে?")) return;
@@ -230,18 +261,13 @@ function resetApp() {
   localStorage.removeItem(CHAT_KEY);
   location.reload();
 }
-window.chooseGender = chooseGender;
-window.registerUser = registerUser;
-window.sendMessage = sendMessage;
-window.newChat = newChat;
-window.resetApp = resetApp;
-$("messageInput").addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-});
+$("resetBtn").addEventListener("click",resetApp);
+
 const saved = localStorage.getItem(USER_KEY);
 if (saved) {
-  try { user = JSON.parse(saved); loadUser(); }
-  catch { localStorage.removeItem(USER_KEY); }
+  user = safeParse(saved,null);
+  if (user && user.name && user.partner && user.gender) loadUser();
+  else localStorage.removeItem(USER_KEY);
 }
 </script>
 </body>
