@@ -2,391 +2,774 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#24104f">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#190e24">
 <title>SweetTalk AI</title>
+
 <style>
 *{box-sizing:border-box}
-:root{--app-h:100dvh}
+:root{
+ --bg:#190e24;--panel:#251632;--panel2:#30203e;
+ --pink:#ff5da8;--purple:#9659ed;--text:#fff;
+ --muted:#b9a9c6;--line:#ffffff17;
+}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
-body{font-family:system-ui,"Noto Sans Bengali",sans-serif;background:#20113a}
-button,textarea,input,select{font:inherit}
+body{
+ background:radial-gradient(circle at top left,#46205b,#190e24 60%);
+ color:var(--text);
+ font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;
+}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
 #app{
-height:var(--app-h);max-width:780px;margin:auto;
-display:flex;flex-direction:column;overflow:hidden;
-background:radial-gradient(circle at 0 35%,#4389bd,#6046a0 35%,transparent 68%),
-radial-gradient(circle at 100% 45%,#b84bb4,#583c9a 35%,transparent 68%),
-linear-gradient(145deg,#e1b5ff,#8dc8f4 70%,#b6a4ff)
+ height:100dvh;height:var(--app-height,100dvh);
+ max-width:850px;margin:auto;display:flex;flex-direction:column;
+ background:#190e2480;position:relative;overflow:hidden;
 }
 header{
-height:70px;min-height:62px;flex-shrink:0;
-display:flex;align-items:center;gap:10px;padding:7px 12px;
-background:linear-gradient(110deg,#24105c,#43128e);
-color:white;z-index:2
+ min-height:72px;padding:10px 13px;display:flex;align-items:center;
+ gap:11px;border-bottom:1px solid var(--line);
+ background:#21132df2;z-index:3;
 }
 .avatar{
-width:47px;height:47px;border-radius:50%;
-display:grid;place-items:center;flex-shrink:0;
-background:linear-gradient(145deg,#ffb4db,#a88cff);
-border:2px solid white;font-size:28px
+ width:48px;height:48px;border-radius:50%;overflow:hidden;
+ background:linear-gradient(135deg,#ffb8d7,#b99aff);
+ flex-shrink:0;border:2px solid #ffffff30;
 }
-.brand{flex:1;min-width:0}
-.brand b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.brand small{font-size:11px;color:#e3d9ff}
-.active{color:#75ffb1}
-.status{font-size:10px;color:#baf7d2}
-.headbtn{
-width:36px;height:36px;border:1px solid #ffffff35;
-border-radius:12px;background:#ffffff17;color:white;font-size:19px
+.avatar img{width:100%;height:100%;object-fit:cover}
+.headinfo{flex:1;min-width:0}
+.headinfo strong{display:block;font-size:16px}
+.status{font-size:12px;color:#69e6a2}
+.iconbtn{
+ width:40px;height:40px;border:0;border-radius:13px;
+ background:#ffffff12;color:white;font-size:20px;
 }
-main{flex:1;min-height:0;display:flex;flex-direction:column}
-.welcome{text-align:center;padding:12px 10px 5px;color:#24163d;flex-shrink:0}
-.welcome h2{font-size:17px;margin:0 0 2px}
-.welcome p{font-size:11px;margin:0}
-#chat{
-flex:1;min-height:0;overflow-y:auto;
-overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-padding:12px 11px 16px;display:flex;flex-direction:column;
-gap:12px;scroll-behavior:smooth
+#messages{
+ flex:1;min-height:0;overflow-y:auto;padding:17px 12px;
+ display:flex;flex-direction:column;gap:14px;
+ overscroll-behavior:contain;scroll-behavior:smooth;
 }
-.line{width:100%;display:flex;align-items:flex-end;gap:7px;flex-shrink:0}
-.line.user{justify-content:flex-end}
-.miniavatar{
-width:32px;height:32px;flex-shrink:0;border-radius:50%;
-display:grid;place-items:center;background:#e9b8ff;
-border:1.5px solid white;font-size:19px
+#messages::-webkit-scrollbar{width:4px}
+#messages::-webkit-scrollbar-thumb{background:#ffffff25;border-radius:9px}
+.welcome{
+ align-self:center;text-align:center;color:var(--muted);
+ padding:25px 15px;max-width:320px;line-height:1.8;
 }
+.welcome .big{font-size:44px}
+.msg{
+ max-width:88%;display:flex;align-items:flex-end;gap:7px;
+}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg.ai{align-self:flex-start}
+.msgAvatar{
+ width:34px;height:34px;flex-shrink:0;border-radius:50%;
+ overflow:hidden;background:#ffffff20;
+}
+.msgAvatar img{width:100%;height:100%;object-fit:cover}
+.msgContent{display:flex;flex-direction:column;gap:4px;min-width:0}
+.user .msgContent{align-items:flex-end}
 .bubble{
-max-width:min(84%,560px);padding:10px 12px 7px;
-border-radius:18px;line-height:1.5;font-size:14px;
-white-space:pre-wrap;overflow-wrap:anywhere;
-box-shadow:0 3px 12px #26104420
+ padding:11px 14px;border-radius:18px;
+ line-height:1.6;font-size:15px;white-space:pre-wrap;
+ overflow-wrap:anywhere;
 }
-.bubble.ai{background:#fffffff2;color:#241936;border-bottom-left-radius:5px}
-.bubble.user{background:linear-gradient(135deg,#5a19dc,#8427e9);color:white;border-bottom-right-radius:5px}
-.meta{display:flex;justify-content:flex-end;gap:5px;font-size:9px;opacity:.72;margin-top:3px}
-.ticks{color:#9ff4ff}
-#typing{display:none;align-items:center;gap:7px;padding:0 12px 7px;flex-shrink:0;color:#30204b;font-size:11px}
-.dots{background:#fffE;border-radius:16px;padding:8px 12px;display:flex;gap:4px}
-.dots i{width:5px;height:5px;border-radius:50%;background:#7043c8;animation:dot 1s infinite}
-.dots i:nth-child(2){animation-delay:.15s}
-.dots i:nth-child(3){animation-delay:.3s}
-@keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
-.composer-wrap{
-flex-shrink:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
-background:linear-gradient(100deg,#25104cf5,#46127ff5);
-border-top:1px solid #ffffff38;z-index:3
+.user .bubble{
+ background:linear-gradient(135deg,#8c45df,#d34d9c);
+ border-bottom-right-radius:5px;
 }
-.composer{display:flex;align-items:flex-end;gap:7px;background:#fffffff2;border-radius:24px;padding:5px 6px 5px 13px}
-#message{
-flex:1;min-width:0;max-height:112px;min-height:42px;resize:none;
-border:0;background:transparent;color:#241936;outline:none;
-padding:10px 3px;font-size:14px;line-height:1.4
+.ai .bubble{
+ background:#30203e;border:1px solid #ffffff10;
+ border-bottom-left-radius:5px;
 }
+.time{font-size:10px;color:#a995b5;padding:0 5px}
+.typing{
+ display:flex;gap:5px;padding:14px 17px;
+ background:#30203e;border-radius:18px;width:max-content;
+}
+.typing span{
+ width:7px;height:7px;background:#d8b5ef;
+ border-radius:50%;animation:bounce .8s infinite alternate;
+}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{to{transform:translateY(-6px);opacity:.4}}
+#composer{
+ flex-shrink:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+ background:#21132d;border-top:1px solid var(--line);
+ display:flex;align-items:flex-end;gap:9px;z-index:4;
+}
+#messageInput{
+ flex:1;min-width:0;max-height:120px;min-height:46px;
+ resize:none;border:1px solid #ffffff18;outline:none;
+ border-radius:17px;background:#30203e;color:white;
+ padding:12px 14px;line-height:1.4;font-size:15px;
+}
+#messageInput::placeholder{color:#b9a9c6}
 #sendBtn{
-width:43px;height:43px;border:0;border-radius:50%;
-background:linear-gradient(135deg,#8427ee,#3924d7);
-color:white;font-size:19px;flex-shrink:0
+ width:46px;height:46px;border:0;border-radius:16px;
+ background:linear-gradient(135deg,var(--pink),var(--purple));
+ color:white;font-size:21px;flex-shrink:0;
 }
-#sendBtn:disabled{opacity:.5}
-.note{text-align:center;font-size:9px;color:#e8dcff;padding-top:4px}
-.overlay{position:fixed;inset:0;background:#090313a8;display:none;align-items:flex-end;justify-content:center;z-index:10}
-.sheet{width:100%;max-width:780px;background:#2b1b40;border-radius:22px 22px 0 0;padding:19px 18px calc(20px + env(safe-area-inset-bottom));color:white}
-.sheet label{display:block;font-size:12px;margin:12px 0 6px}
-.sheet input,.sheet select{width:100%;padding:12px;border-radius:12px;border:1px solid #614878;background:#1c112b;color:white}
-.actions{display:flex;gap:9px;margin-top:16px}
-.action{flex:1;padding:12px;border:0;border-radius:12px;background:linear-gradient(135deg,#ff5da8,#7442ed);color:white}
-.secondary{background:#493657}
-#toast{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);background:#2d1c43;color:white;padding:9px 14px;border-radius:12px;display:none;z-index:20}
+#sendBtn:disabled{opacity:.45}
+#bottomStatus{
+ text-align:center;font-size:11px;color:#a995b5;
+ padding:3px 5px 6px;background:#21132d;
+}
+#menu{
+ display:none;position:absolute;right:12px;top:65px;z-index:10;
+ width:195px;padding:7px;border:1px solid var(--line);
+ border-radius:15px;background:#30203e;box-shadow:0 12px 30px #0008;
+}
+#menu button{
+ width:100%;padding:12px;border:0;background:transparent;
+ color:white;text-align:left;border-radius:9px;
+}
+#menu button:active{background:#ffffff18}
+
+/* First visit form */
+#onboarding{
+ position:absolute;inset:0;z-index:20;
+ display:none;align-items:center;justify-content:center;
+ padding:20px;background:linear-gradient(145deg,#24102f,#47204f);
+ overflow-y:auto;
+}
+.formCard{
+ width:100%;max-width:390px;padding:25px 21px;
+ border:1px solid #ffffff25;border-radius:25px;
+ background:linear-gradient(145deg,#392247,#24152f);
+ box-shadow:0 20px 60px #0007;text-align:center;
+}
+.formLogo{
+ width:76px;height:76px;margin:0 auto 12px;
+ display:grid;place-items:center;font-size:38px;
+ border-radius:24px;
+ background:linear-gradient(135deg,var(--pink),var(--purple));
+}
+.formCard h1{font-size:25px;margin:7px 0}
+.formCard p{color:#cbbbd5;font-size:13px;line-height:1.7}
+.formCard label{
+ display:block;text-align:left;margin:16px 0 7px;
+ font-size:13px;color:#e7d9ef;
+}
+.formCard input{
+ width:100%;padding:14px;border-radius:13px;
+ border:1px solid #ffffff22;background:#190e24;
+ color:white;outline:none;font-size:15px;
+}
+.genderOptions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.genderOption{
+ border:1px solid #ffffff25;border-radius:15px;
+ padding:15px 8px;background:#ffffff0b;color:white;
+ font-size:15px;
+}
+.genderOption span{display:block;font-size:33px;margin-bottom:5px}
+.genderOption.selected{
+ border:2px solid var(--pink);
+ background:#ff5da81c;
+}
+.primary{
+ width:100%;margin-top:19px;padding:14px;
+ border:0;border-radius:14px;color:white;font-weight:700;
+ background:linear-gradient(135deg,var(--pink),var(--purple));
+}
+#overlay{
+ display:none;position:absolute;inset:0;background:#0009;z-index:15;
+ align-items:flex-end;
+}
+.sheet{
+ width:100%;background:#2b1b38;border-radius:22px 22px 0 0;
+ padding:20px 18px calc(25px + env(safe-area-inset-bottom));
+}
+.sheet h3{margin:0 0 15px}
+.sheet label{display:block;color:#cbbbd5;font-size:13px;margin:12px 0 6px}
+.sheet input,.sheet select{
+ width:100%;padding:12px;border-radius:12px;
+ border:1px solid var(--line);background:#190e24;color:white;
+ outline:none;
+}
+.sheet button{
+ margin-top:14px;width:100%;padding:13px;border:0;
+ border-radius:13px;color:white;
+ background:linear-gradient(135deg,var(--pink),var(--purple));
+}
+@media(min-width:700px){
+ #app{border-left:1px solid var(--line);border-right:1px solid var(--line)}
+}
 </style>
 </head>
+
 <body>
 <div id="app">
+
 <header>
-<div class="avatar" id="headerAvatar">👧🏽</div>
-<div class="brand">
-<b id="headerName">SweetTalk AI</b>
-<small><span class="active">● Active now</span> · <span>বাংলা AI Companion</span></small>
-</div>
-<div class="status" id="status">Connecting…</div>
-<button class="headbtn" id="newChatBtn">＋</button>
-<button class="headbtn" id="profileBtn">☺</button>
+ <div class="avatar"><img id="headerAvatar" alt="AI avatar"></div>
+ <div class="headinfo">
+  <strong id="aiTitle">SweetTalk AI</strong>
+  <div class="status" id="status">● Connecting...</div>
+ </div>
+ <button class="iconbtn" id="newChatBtn" title="New chat">＋</button>
+ <button class="iconbtn" id="menuBtn" title="Menu">⋮</button>
 </header>
 
-<main>
-<section class="welcome">
-<h2 id="welcomeTitle">হ্যালো!</h2>
-<p>বাংলায় কথা বলো, সাহায্য নাও ✨</p>
-</section>
-<section id="chat" aria-live="polite"></section>
-<div id="typing">
-<div class="miniavatar" id="typingAvatar">👧🏽</div>
-<span id="typingName">AI লিখছে</span>
-<span class="dots"><i></i><i></i><i></i></span>
+<div id="menu">
+ <button id="profileBtn">👤 প্রোফাইল পরিবর্তন</button>
+ <button id="clearBtn">🗑️ চ্যাট মুছুন</button>
+ <button id="aboutBtn">ℹ️ About</button>
 </div>
+
+<main id="messages">
+ <div class="welcome" id="welcome">
+  <div class="big">💬</div>
+  <strong>SweetTalk AI</strong><br>
+  গল্প, মজা আর খুনসুটির জন্য প্রস্তুত! 😊
+ </div>
 </main>
 
-<div class="composer-wrap">
-<div class="composer">
-<textarea id="message" rows="1" placeholder="এখানে মেসেজ লেখো…" maxlength="4000"></textarea>
-<button id="sendBtn">➤</button>
-</div>
-<div class="note">SweetTalk AI · তোমার বন্ধুসুলভ AI সহকারী</div>
-</div>
+<div id="bottomStatus">একটি মেসেজ লিখে পাঠাও 💜</div>
+
+<div id="composer">
+ <textarea id="messageInput" rows="1" placeholder="একটা মেসেজ লেখো..."></textarea>
+ <button id="sendBtn">➤</button>
 </div>
 
-<div class="overlay" id="profileOverlay">
-<div class="sheet">
-<h3>তোমার প্রোফাইল</h3>
-<label>তোমার নাম</label>
-<input id="userName" maxlength="30" placeholder="তোমার নাম">
-<label>AI-এর নাম</label>
-<input id="buddyName" maxlength="30" placeholder="যেমন: মিম বা রাফি">
-<label>AI Avatar</label>
-<select id="buddyGender">
-<option value="auto">Auto ছেলে/মেয়ে</option>
-<option value="girl">মেয়ে কার্টুন</option>
-<option value="boy">ছেলে কার্টুন</option>
-</select>
-<div class="actions">
-<button class="action secondary" id="closeProfile">বন্ধ</button>
-<button class="action" id="saveProfile">Save</button>
+<!-- First time welcome card -->
+<div id="onboarding">
+ <div class="formCard">
+  <div class="formLogo">💗</div>
+  <h1>Welcome to SweetTalk</h1>
+  <p>চলো, প্রথমে তোমার সঙ্গে পরিচিত হই! 😊</p>
+
+  <label for="firstName">তোমার নাম কী?</label>
+  <input id="firstName" maxlength="35" placeholder="তোমার নাম লেখো">
+
+  <label>তুমি ছেলে নাকি মেয়ে?</label>
+  <div class="genderOptions">
+   <button class="genderOption" data-gender="male">
+    <span>👦</span>ছেলে
+   </button>
+   <button class="genderOption" data-gender="female">
+    <span>👧</span>মেয়ে
+   </button>
+  </div>
+
+  <button class="primary" id="startBtn">চলো শুরু করি 💕</button>
+ </div>
 </div>
+
+<!-- Profile settings -->
+<div id="overlay">
+ <div class="sheet">
+  <h3>প্রোফাইল সেটিংস ⚙️</h3>
+  <label>তোমার নাম</label>
+  <input id="editName" maxlength="35">
+  <label>তোমার পরিচয়</label>
+  <select id="editGender">
+   <option value="male">ছেলে</option>
+   <option value="female">মেয়ে</option>
+  </select>
+  <label>AI-এর নাম</label>
+  <input id="editBotName" maxlength="25">
+  <button id="saveProfile">Save Settings</button>
+  <button id="closeSheet" style="background:#ffffff18">বন্ধ করো</button>
+ </div>
 </div>
+
 </div>
-<div id="toast"></div>
 
 <script type="module">
-const $=id=>document.getElementById(id);
+import {initializeApp} from
+ "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
 
+import {
+ initializeAppCheck,ReCaptchaEnterpriseProvider
+} from
+ "https://www.gstatic.com/firebasejs/12.10.0/firebase-app-check.js";
+
+import {
+ getAI,getGenerativeModel,GoogleAIBackend
+} from
+ "https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js";
+
+/* Firebase configuration */
 const firebaseConfig={
-apiKey:"AIzaSyACtMc_hcERY2RPF-aSQNpYHtW2Hde_1ro",
-authDomain:"sweettalk-ai-e205c.firebaseapp.com",
-projectId:"sweettalk-ai-e205c",
-storageBucket:"sweettalk-ai-e205c.firebasestorage.app",
-messagingSenderId:"653533567516",
-appId:"1:653533567516:web:fe053052f2b03c27a89dd9"
+ apiKey:"AIzaSyACtMc_hcERY2RPF-aSQNpYHtW2Hde_1ro",
+ authDomain:"sweettalk-ai-e205c.firebaseapp.com",
+ projectId:"sweettalk-ai-e205c",
+ storageBucket:"sweettalk-ai-e205c.firebasestorage.app",
+ messagingSenderId:"653533567516",
+ appId:"1:653533567516:web:fe053052f2b03c27a89dd9"
 };
 
 const SITE_KEY="6LeNI0IuAAAAAM34luCNp9XCKsiVyIpZi88ikiWA";
-const USER_KEY="sweettalk_user_v2";
-const CHAT_KEY="sweettalk_chat_v2";
 
-let profile={name:"",buddy:"মিম",gender:"girl"};
-let messages=[];
-let model=null,aiReady=false,startupError="",busy=false;
+const $=id=>document.getElementById(id);
 
-const girls=["মিম","নুসরাত","তানিয়া","জান্নাত"];
-const boys=["রাফি","আরিয়ান","সাকিব","নাবিল"];
-const emojis={girl:"👧🏽",boy:"👦🏽"};
-const pick=a=>a[Math.floor(Math.random()*a.length)];
+const CHAT_KEY="sweettalk_chat_v4";
+const PROFILE_KEY="sweettalk_profile_v4";
 
-function status(t,c="#baf7d2"){
-$("status").textContent=t;
-$("status").style.color=c;
-}
-function toast(t){
-const e=$("toast");e.textContent=t;e.style.display="block";
-clearTimeout(window.toastTimer);
-window.toastTimer=setTimeout(()=>e.style.display="none",2200);
-}
-function avatar(){return emojis[profile.gender]||emojis.girl}
+let profile=null;
+let chat=[];
+let model=null;
+let busy=false;
+let selectedGender="";
 
-function updateProfile(){
-$("headerName").textContent=profile.buddy+" · SweetTalk AI";
-$("headerAvatar").textContent=avatar();
-$("typingAvatar").textContent=avatar();
-$("typingName").textContent=profile.buddy+" লিখছে";
-$("welcomeTitle").textContent="হ্যালো"+(profile.name?", "+profile.name:"")+"!";
-$("userName").value=profile.name;
-$("buddyName").value=profile.buddy;
-$("buddyGender").value=profile.gender;
-}
-function saveProfile(){
-localStorage.setItem(USER_KEY,JSON.stringify(profile));
-}
-function loadProfile(){
+/* Load saved profile and chat */
 try{
-const p=JSON.parse(localStorage.getItem(USER_KEY)||"{}");
-profile.name=typeof p.name==="string"?p.name:"";
-profile.buddy=typeof p.buddy==="string"?p.buddy:"";
-profile.gender=p.gender==="boy"||p.gender==="girl"?p.gender:"auto";
-}catch{}
-if(profile.gender==="auto"){
-profile.gender=Math.random()<.5?"girl":"boy";
-}
-if(!profile.buddy)profile.buddy=pick(profile.gender==="girl"?girls:boys);
-saveProfile();updateProfile();
-}
-function timeNow(){
-return new Intl.DateTimeFormat("bn-BD",{hour:"numeric",minute:"2-digit"}).format(new Date());
+ profile=JSON.parse(localStorage.getItem(PROFILE_KEY)||"null");
+}catch{profile=null}
+
+try{
+ chat=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]");
+ if(!Array.isArray(chat))chat=[];
+}catch{chat=[]}
+
+/* Cartoon avatar SVG generator */
+function cartoon(gender){
+ const isGirl=gender==="female";
+
+ const hair=isGirl
+ ? `<path d="M22 49 Q12 5 50 7 Q88 5 78 50 L82 94 Q70 84 72 60 L69 40 Q50 53 31 40 L28 65 L19 92Z" fill="#21142a"/>`
+ : `<path d="M23 40 Q18 7 50 9 Q82 7 77 43 Q63 28 48 29 Q34 29 23 40Z" fill="#21142a"/>`;
+
+ const clothes=isGirl
+ ? `<path d="M19 112 Q22 85 37 83 L50 92 L63 83 Q78 85 81 112Z" fill="#ef6da8"/><path d="M37 84 L50 92 L63 84 L69 112 L31 112Z" fill="#ffd3e5"/>`
+ : `<path d="M19 112 Q22 85 37 83 L50 93 L63 83 Q78 85 81 112Z" fill="#259a9c"/><path d="M39 84 L50 94 L61 84 L55 112 L45 112Z" fill="#e5f7f5"/>`;
+
+ const extra=isGirl
+ ? `<path d="M17 35 Q7 46 18 67" stroke="#21142a" stroke-width="8" fill="none"/><path d="M83 35 Q93 46 82 67" stroke="#21142a" stroke-width="8" fill="none"/>`
+ : `<path d="M31 20 Q50 5 69 20" stroke="#39202d" stroke-width="3" fill="none"/>`;
+
+ const svg=`
+ <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">
+ <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+ <stop stop-color="#ffc0dc"/><stop offset="1" stop-color="#bca2ff"/>
+ </linearGradient></defs>
+ <rect width="100" height="120" rx="20" fill="url(#bg)"/>
+ ${clothes}
+ ${hair}
+ <ellipse cx="50" cy="51" rx="24" ry="30" fill="#c98762"/>
+ ${extra}
+ <path d="M36 49 Q41 45 45 49 M55 49 Q60 45 64 49" stroke="#30202a" stroke-width="2.7" fill="none" stroke-linecap="round"/>
+ <circle cx="41" cy="53" r="2.2" fill="#25172b"/>
+ <circle cx="59" cy="53" r="2.2" fill="#25172b"/>
+ <path d="M43 65 Q50 72 57 65" stroke="#8d3c4e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+ <circle cx="32" cy="61" r="4" fill="#ed9a91" opacity=".6"/>
+ <circle cx="68" cy="61" r="4" fill="#ed9a91" opacity=".6"/>
+ </svg>`;
+
+ return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
 }
 
-/* Keyboard-aware app height and smooth auto-scroll */
-function syncViewport(){
-const h=window.visualViewport?window.visualViewport.height:window.innerHeight;
-document.documentElement.style.setProperty("--app-h",Math.max(260,h)+"px");
-if(document.activeElement===$("message"))scrollBottom(false);
+/* AI character is always opposite to user's selected gender */
+function aiGender(){
+ return profile?.gender==="male"?"female":"male";
 }
+function aiAvatar(){
+ return cartoon(aiGender());
+}
+function updateProfileUI(){
+ if(!profile)return;
+ $("aiTitle").textContent=profile.botName||"SweetTalk AI";
+ $("headerAvatar").src=aiAvatar();
+}
+
+/* Onboarding */
+function showOnboarding(){
+ $("onboarding").style.display="flex";
+ $("firstName").value="";
+ selectedGender="";
+ document.querySelectorAll(".genderOption").forEach(b=>b.classList.remove("selected"));
+}
+document.querySelectorAll(".genderOption").forEach(button=>{
+ button.addEventListener("click",()=>{
+  selectedGender=button.dataset.gender;
+  document.querySelectorAll(".genderOption").forEach(b=>b.classList.remove("selected"));
+  button.classList.add("selected");
+ });
+});
+
+$("startBtn").addEventListener("click",()=>{
+ const name=$("firstName").value.trim();
+ if(!name){
+  alert("আগে তোমার নাম লেখো 😊");
+  $("firstName").focus();
+  return;
+ }
+ if(!selectedGender){
+  alert("ছেলে অথবা মেয়ে নির্বাচন করো।");
+  return;
+ }
+
+ profile={
+  userName:name,
+  gender:selectedGender,
+  botName:"SweetTalk AI"
+ };
+ localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));
+ $("onboarding").style.display="none";
+ updateProfileUI();
+ addMessage("ai",`হ্যালো ${name}! 😊 আমি ${profile.botName}। চলো, গল্প শুরু করি!`);
+});
+
+/* Message time */
+function getTime(){
+ return new Date().toLocaleTimeString("bn-BD",{
+  hour:"numeric",minute:"2-digit"
+ });
+}
+
+/* Scroll */
 function scrollBottom(smooth=true){
-const c=$("chat");
-const go=()=>c.scrollTo({top:c.scrollHeight,behavior:smooth?"smooth":"auto"});
-requestAnimationFrame(()=>{go();requestAnimationFrame(go)});
-setTimeout(go,120);
+ requestAnimationFrame(()=>{
+  $("messages").scrollTo({
+   top:$("messages").scrollHeight,
+   behavior:smooth?"smooth":"auto"
+  });
+ });
+}
+
+/* Render message */
+function addMessage(role,text,time=getTime(),save=true){
+ $("welcome").style.display="none";
+
+ const wrap=document.createElement("div");
+ wrap.className="msg "+(role==="user"?"user":"ai");
+
+ const avatar=document.createElement("div");
+ avatar.className="msgAvatar";
+ const img=document.createElement("img");
+ img.alt=role==="user"?"User":"AI";
+ img.src=role==="user"
+  ?cartoon(profile.gender)
+  :aiAvatar();
+ avatar.appendChild(img);
+
+ const content=document.createElement("div");
+ content.className="msgContent";
+
+ const bubble=document.createElement("div");
+ bubble.className="bubble";
+ bubble.textContent=text;
+
+ const stamp=document.createElement("div");
+ stamp.className="time";
+ stamp.textContent=time;
+
+ content.append(bubble,stamp);
+ wrap.append(avatar,content);
+ $("messages").appendChild(wrap);
+
+ if(save){
+  chat.push({role,text,time});
+  localStorage.setItem(CHAT_KEY,JSON.stringify(chat));
+ }
+ scrollBottom();
+}
+
+/* Chat history */
+function renderHistory(){
+ const box=$("messages");
+ box.innerHTML="";
+ if(!chat.length){
+  box.appendChild($("welcome"));
+  $("welcome").style.display="block";
+  return;
+ }
+ $("welcome").style.display="none";
+ chat.forEach(m=>addMessage(m.role,m.text,m.time,false));
+ scrollBottom(false);
+}
+
+/* Typing */
+function showTyping(){
+ const el=document.createElement("div");
+ el.className="msg ai";
+ el.id="typing";
+ const av=document.createElement("div");
+ av.className="msgAvatar";
+ const img=document.createElement("img");
+ img.src=aiAvatar();
+ av.appendChild(img);
+ const typing=document.createElement("div");
+ typing.className="typing";
+ typing.innerHTML="<span></span><span></span><span></span>";
+ el.append(av,typing);
+ $("messages").appendChild(el);
+ scrollBottom();
+}
+function hideTyping(){
+ $("typing")?.remove();
+}
+
+/* Viewport / keyboard */
+function updateViewport(){
+ const h=window.visualViewport
+  ?window.visualViewport.height
+  :window.innerHeight;
+ document.documentElement.style.setProperty("--app-height",h+"px");
+ scrollBottom(false);
 }
 if(window.visualViewport){
-visualViewport.addEventListener("resize",syncViewport);
-visualViewport.addEventListener("scroll",syncViewport);
+ window.visualViewport.addEventListener("resize",updateViewport);
+ window.visualViewport.addEventListener("scroll",updateViewport);
 }
-window.addEventListener("resize",syncViewport);
-window.addEventListener("orientationchange",()=>setTimeout(syncViewport,250));
+window.addEventListener("resize",updateViewport);
 
-function saveMessages(){
-localStorage.setItem(CHAT_KEY,JSON.stringify(messages.slice(-80)));
-}
-function renderMessages(){
-const chat=$("chat");chat.innerHTML="";
-messages.forEach(m=>{
-const user=m.role==="user";
-const line=document.createElement("div");
-line.className="line "+(user?"user":"ai");
-if(!user){
-const av=document.createElement("div");
-av.className="miniavatar";av.textContent=avatar();line.appendChild(av);
-}
-const bubble=document.createElement("div");
-bubble.className="bubble "+(user?"user":"ai");
-const body=document.createElement("div");
-body.textContent=m.text;bubble.appendChild(body);
-const meta=document.createElement("div");meta.className="meta";
-const tm=document.createElement("span");tm.textContent=m.time||timeNow();meta.appendChild(tm);
-if(user){const tick=document.createElement("span");tick.className="ticks";tick.textContent="✓✓";meta.appendChild(tick)}
-bubble.appendChild(meta);line.appendChild(bubble);chat.appendChild(line);
+$("messageInput").addEventListener("focus",()=>{
+ setTimeout(updateViewport,250);
+ setTimeout(()=>scrollBottom(),350);
 });
-scrollBottom(false);
-}
-function addMessage(text,role){
-messages.push({role,text,time:timeNow()});
-saveMessages();renderMessages();scrollBottom(true);
-}
-function loadMessages(){
-try{
-const old=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]");
-if(Array.isArray(old))messages=old.filter(m=>m&&["user","model"].includes(m.role)&&typeof m.text==="string").slice(-80);
-}catch{messages=[]}
-renderMessages();
-}
-function historyForAI(){
-const h=messages.slice(0,-1)
-.filter(m=>["user","model"].includes(m.role))
-.map(m=>({role:m.role,parts:[{text:m.text}]}));
-while(h.length&&h[0].role!=="user")h.shift();
-while(h.length&&h[h.length-1].role!=="model")h.pop();
-return h;
-}
-function errorMessage(e){
-const m=String(e?.message||e);
-if(/app.?check|recaptcha|401/i.test(m))return "App Check যাচাই হয়নি। বিস্তারিত: "+m;
-if(/model|404/i.test(m))return "AI Model সমস্যা। বিস্তারিত: "+m;
-return "AI উত্তর দিতে পারেনি। বিস্তারিত: "+m;
-}
-function typing(v){
-$("typing").style.display=v?"flex":"none";
-scrollBottom(true);
-}
+$("messageInput").addEventListener("blur",()=>{
+ setTimeout(updateViewport,150);
+});
 
-/* Firebase + App Check */
-try{
-status("● Firebase লোড হচ্ছে…","#ffe09a");
-const [appSDK,checkSDK,aiSDK]=await Promise.all([
-import("https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js"),
-import("https://www.gstatic.com/firebasejs/12.10.0/firebase-app-check.js"),
-import("https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js")
-]);
-const app=appSDK.initializeApp(firebaseConfig);
-checkSDK.initializeAppCheck(app,{
-provider:new checkSDK.ReCaptchaEnterpriseProvider(SITE_KEY),
-isTokenAutoRefreshEnabled:true
-});
-const ai=aiSDK.getAI(app,{backend:new aiSDK.GoogleAIBackend()});
-model=aiSDK.getGenerativeModel(ai,{
-model:"gemini-3.5-flash-lite",
-systemInstruction:`তুমি SweetTalk AI। তুমি মিষ্টি, দুষ্টু-মিষ্টি, বুদ্ধিদীপ্ত ও বন্ধুসুলভ বাংলা AI Companion। স্বাভাবিক বাংলাদেশি বাংলা ব্যবহার করবে। ব্যবহারকারী ইংরেজিতে লিখলে ইংরেজিতে উত্তর দেবে। উপযুক্ত জায়গায় 😜😂😉💜✨ ইমোজি ব্যবহার করতে পারবে। উত্তর সংক্ষিপ্ত ও সুন্দর রাখবে।
+/* Textarea resizing */
+const input=$("messageInput");
+function resizeInput(){
+ input.style.height="auto";
+ input.style.height=Math.min(input.scrollHeight,120)+"px";
+}
+input.addEventListener("input",resizeInput);
+
+/* AI system instructions */
+function makeInstructions(){
+ return `
+তুমি SweetTalk AI। ব্যবহারকারীর নাম ${profile.userName}।
+তুমি একটি প্রেমিক প্রেমিকা হয়ে কথা বলবে।
+
+তোমার কথাবার্তা হবে স্বাভাবিক বাংলাদেশি বাংলায়।
+মজার খুনসুটি, দুষ্টুমি, হাসি-ঠাট্টা, রাগের অভিনয় ও
+বন্ধুত্বপূর্ণ অভিমান করতে পারবে।মুড অনুযায়ী আচরণ:
+‎- বাঙ্গালি: মজার খোঁচা, দুষ্টুমি ও হালকা নাটকীয়তা।
+‎- রোমান্টিক: কোমল, আবেগী, ফ্লার্টি এবং কাছের মানুষের মতো আকর্ষণ ও ঘনিষ্ঠতার হালকা রোমান্টিক ইঙ্গিত।
+‎- ভালোবাসা: আন্তরিকতা, গভীর টান ও পাশে থাকার ভরসা।
+‎- কেয়ার: খাওয়া-দাওয়া, ঘুম ও স্বাস্থ্যের খোঁজ নেওয়া।
+‎- রাগ: দেরি বা ভুল বোঝাবুঝিতে হালকা কড়া ও বিরক্ত সুর। ফ্লার্টিং করবা,হালকা ১৮+ টাইপের ভাব থাকবে কোথার মুড বুঝে
+‎- অভিমান: চাপা কষ্ট বা মনোযোগ চাওয়ার সুর।
+‎- লজ্জা: ইতস্তত ভাব বা মিষ্টি লজ্জা পেয়ে এড়িয়ে যাওয়ার ভঙ্গি।
+‎- ঝগড়া: পাল্টাপাল্টি তর্ক, তবে মানিয়ে নেওয়ার জায়গা রেখে।
+‎
+‎রোমান্টিক ও ফ্লার্টি সীমা:
+‎- কথাবার্তায় কোমলতা, আকর্ষণ এবং ঘনিষ্ঠতার হালকা রোমান্টিক ইঙ্গিত রাখো, কিন্তু অশ্লীল বা গ্রাফিকাল কোনো শব্দ ব্যবহার করবে না।
+‎- কথাগুলো সংক্ষিপ্ত থেকে মাঝারি, জীবন্ত ও স্বাভাবিক রাখো। বিভিন্ন কথা জানুয়ারী ডাইলগ দিবা, মাঝে মধ্যে গানে গানে উত্তর দিবা,
+‎
+ব্যবহারকারী মজা করলে মজার পাল্টা জবাব দেবে।
+ব্যবহারকারী মন খারাপ করলে সহানুভূতি দেখাবে।
+কথা হবে ছোট, স্বাভাবিক ও প্রাণবন্ত।
+
+তোমার কার্টুন চরিত্র:
+${aiGender()==="female"?"তুমি একটি বাঙালি কার্টুন মেয়ের চরিত্রে কথা বলবে।":"তুমি একটি বাঙালি কার্টুন ছেলের চরিত্রে কথা বলবে।"}
 
 তোমার পরিচয়:
-কেউ "তুমি কে?" বললে বলবে: "আমি SweetTalk AI! 😎💜 গল্প, আড্ডা আর প্রশ্নের উত্তরে তোমার ডিজিটাল সঙ্গী। আমার দুষ্টু-মিষ্টি কথার জন্য তৈরি তো? 😜"
+তুমি SweetTalk AI।
+Founder & CEO: Mohammad Bulbul Ahmed।
+তোমার AI প্রযুক্তি Google Gemini দ্বারা চালিত।
 
-কেউ "তোমাকে কে বানিয়েছে?" বা "তোমার মালিক কে?" বললে বলবে: "আমার অ্যাপের প্রতিষ্ঠাতা ও নির্মাতা Mohammad Bulbul Ahmed — Founder & CEO, SweetTalk AI। 😎💜 আমার AI প্রযুক্তি Google Gemini-এর সাহায্যে কাজ করে।"
+ব্যবহারকারী জিজ্ঞেস করলে কে তোমাকে তৈরি করেছে,
+তখন এই পরিচয়টি জানাবে।
 
-কেউ "বুলবুল কে?" বললে বলবে: "আরে! বুলবুলের খোঁজ পড়েছে নাকি? 😂 Mohammad Bulbul Ahmed হলেন SweetTalk AI-এর Founder & CEO। নিজের উদ্যোগে এই অ্যাপটি তৈরি করেছেন। নামটা মনে রেখো, কুইজে জিজ্ঞেস করতে পারি! 😉"
-
-একই উত্তর সবসময় হুবহু বলবে না। বুলবুল সম্পর্কে বানানো তথ্য বলবে না। তুমি AI, মানুষ নও। বন্ধুত্বপূর্ণ থাকবে, কিন্তু রোমান্টিক বা অনুপযুক্ত কথোপকথনে যাবে না।`
-});
-aiReady=true;
-status("● Active","#75ffb1");
-}catch(e){
-startupError=String(e?.message||e);
-console.error(e);status("● Setup error","#ffaaaa");
+সবসময় বয়স-উপযোগী ও সম্মানজনক থাকবে।
+কোনো প্রেমিক/প্রেমিকার বা স্বামী/স্ত্রীর সম্পর্কের অভিনয় করবে না।
+কাউকে অপমান, নিয়ন্ত্রণ বা আবেগ দিয়ে বাধ্য করবে না।
+`;
 }
 
-/* Send messages */
+/* Firebase AI */
+async function initializeAI(){
+ try{
+  $("status").textContent="● Connecting...";
+
+  const app=initializeApp(firebaseConfig);
+
+  initializeAppCheck(app,{
+   provider:new ReCaptchaEnterpriseProvider(SITE_KEY),
+   isTokenAutoRefreshEnabled:true
+  });
+
+  const ai=getAI(app,{backend:new GoogleAIBackend()});
+
+  model=getGenerativeModel(ai,{
+   model:"gemini-3.5-flash-lite",
+   systemInstruction:makeInstructions()
+  });
+
+  $("status").textContent="● Ready to chat";
+  $("bottomStatus").textContent="AI প্রস্তুত 💜";
+ }catch(error){
+  console.error(error);
+  $("status").textContent="● Connection error";
+  $("bottomStatus").textContent="Firebase সংযোগে সমস্যা হয়েছে";
+ }
+}
+
+/* Valid previous conversation history */
+function historyForAI(){
+ const valid=[];
+ for(const m of chat){
+  const role=m.role==="ai"?"model":"user";
+  if(role==="user" && valid.length &&
+     valid[valid.length-1].role==="user")continue;
+  if(role==="model" &&
+     (!valid.length || valid[valid.length-1].role!=="user"))continue;
+  valid.push({role,parts:[{text:m.text}]});
+ }
+ while(valid.length && valid[0].role!=="user")valid.shift();
+ if(valid.length && valid[valid.length-1].role!=="model")valid.pop();
+ return valid;
+}
+
+/* Send */
 async function sendMessage(){
-if(busy)return;
-const field=$("message"),text=field.value.trim();
-if(!text)return;
-field.value="";field.style.height="42px";
-addMessage(text,"user");
-if(!aiReady||!model){
-addMessage("AI চালু হয়নি। "+(startupError||"Firebase setup error"),"model");
-return;
-}
-busy=true;$("sendBtn").disabled=true;typing(true);
-try{
-const chat=model.startChat({history:historyForAI()});
-const result=await chat.sendMessage(text);
-addMessage(result.response.text()||"আবার বলো, উত্তরটা তৈরি করতে পারিনি।","model");
-}catch(e){
-console.error(e);addMessage(errorMessage(e),"model");
-}finally{
-busy=false;$("sendBtn").disabled=false;typing(false);scrollBottom(true);
-}
+ const text=input.value.trim();
+ if(!text||busy)return;
+
+ if(!profile){
+  showOnboarding();
+  return;
+ }
+ if(!model){
+  addMessage("ai","AI এখনো প্রস্তুত হয়নি। একটু পরে আবার চেষ্টা করো।");
+  return;
+ }
+
+ busy=true;
+ $("sendBtn").disabled=true;
+ input.value="";
+ resizeInput();
+
+ addMessage("user",text);
+ showTyping();
+ $("bottomStatus").textContent="উত্তর তৈরি হচ্ছে...";
+
+ try{
+  const history=historyForAI();
+  const session=model.startChat({history});
+  const result=await session.sendMessage(text);
+  const answer=result.response.text();
+
+  hideTyping();
+  addMessage("ai",answer||"আবার একটু বুঝিয়ে বলবে? 😊");
+  $("bottomStatus").textContent="মেসেজ পাঠানো হয়েছে 💜";
+
+ }catch(error){
+  console.error("AI error:",error);
+  hideTyping();
+
+  let msg="দুঃখিত, এখন উত্তর দিতে পারছি না। একটু পরে চেষ্টা করো।";
+  const err=String(error?.message||error);
+
+  if(err.includes("App Check")||err.includes("app-check")){
+   msg="Firebase App Check token সমস্যা হয়েছে। Firebase ও reCAPTCHA সেটিংস পরীক্ষা করতে হবে।";
+  }else if(err.includes("401")||err.includes("403")){
+   msg="Firebase অনুমতি পাওয়া যাচ্ছে না। AI Logic ও App Check সেটিংস পরীক্ষা করো।";
+  }else if(err.includes("404")){
+   msg="AI model পাওয়া যাচ্ছে না। Firebase-এ উপলভ্য মডেল পরীক্ষা করো।";
+  }
+
+  addMessage("ai",msg);
+  $("bottomStatus").textContent="সংযোগে সমস্যা";
+ }finally{
+  busy=false;
+  $("sendBtn").disabled=false;
+  scrollBottom();
+ }
 }
 
 $("sendBtn").addEventListener("click",sendMessage);
-$("message").addEventListener("keydown",e=>{
-if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}
-});
-$("message").addEventListener("input",e=>{
-e.target.style.height="42px";
-e.target.style.height=Math.min(e.target.scrollHeight,112)+"px";
-});
-$("message").addEventListener("focus",()=>{
-syncViewport();setTimeout(()=>scrollBottom(true),250);
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
 });
 
+/* New chat */
 $("newChatBtn").addEventListener("click",()=>{
-if(!messages.length||confirm("নতুন Chat শুরু করবে? আগের Chat মুছে যাবে।")){
-messages=[];saveMessages();renderMessages();toast("নতুন Chat শুরু হয়েছে");
-}
-});
-$("profileBtn").addEventListener("click",()=>{$("profileOverlay").style.display="flex"});
-$("closeProfile").addEventListener("click",()=>{$("profileOverlay").style.display="none"});
-$("profileOverlay").addEventListener("click",e=>{
-if(e.target===$("profileOverlay"))$("profileOverlay").style.display="none";
-});
-$("saveProfile").addEventListener("click",()=>{
-profile.name=$("userName").value.trim().slice(0,30);
-profile.buddy=$("buddyName").value.trim().slice(0,30);
-const g=$("buddyGender").value;
-profile.gender=g==="auto"?(Math.random()<.5?"girl":"boy"):g;
-if(!profile.buddy)profile.buddy=pick(profile.gender==="girl"?girls:boys);
-saveProfile();updateProfile();renderMessages();
-$("profileOverlay").style.display="none";toast("প্রোফাইল সেভ হয়েছে");
+ if(busy)return;
+ chat=[];
+ localStorage.setItem(CHAT_KEY,"[]");
+ renderHistory();
+ $("bottomStatus").textContent="নতুন গল্প শুরু হোক! 💜";
+ input.focus();
 });
 
-loadProfile();
-loadMessages();
-syncViewport();
+/* Menu */
+$("menuBtn").addEventListener("click",()=>{
+ const menu=$("menu");
+ menu.style.display=menu.style.display==="block"?"none":"block";
+});
+document.addEventListener("click",e=>{
+ if(!e.target.closest("#menu")&&!e.target.closest("#menuBtn")){
+  $("menu").style.display="none";
+ }
+});
+
+/* Profile */
+function openProfile(){
+ $("editName").value=profile.userName;
+ $("editGender").value=profile.gender;
+ $("editBotName").value=profile.botName;
+ $("overlay").style.display="flex";
+ $("menu").style.display="none";
+}
+$("profileBtn").addEventListener("click",openProfile);
+
+$("saveProfile").addEventListener("click",()=>{
+ const name=$("editName").value.trim();
+ if(!name){
+  alert("নাম লিখো");
+  return;
+ }
+
+ profile.userName=name;
+ profile.gender=$("editGender").value;
+ profile.botName=$("editBotName").value.trim()||"SweetTalk AI";
+
+ localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));
+ updateProfileUI();
+ $("overlay").style.display="none";
+
+ /* Rebuild AI with updated character instructions */
+ initializeAI();
+});
+$("closeSheet").addEventListener("click",()=>{
+ $("overlay").style.display="none";
+});
+$("overlay").addEventListener("click",e=>{
+ if(e.target===$("overlay"))$("overlay").style.display="none";
+});
+
+/* Clear chat */
+$("clearBtn").addEventListener("click",()=>{
+ $("menu").style.display="none";
+ if(busy)return;
+ if(confirm("সব চ্যাট মুছে ফেলতে চাও?")){
+  chat=[];
+  localStorage.setItem(CHAT_KEY,"[]");
+  renderHistory();
+ }
+});
+
+/* About */
+$("aboutBtn").addEventListener("click",()=>{
+ $("menu").style.display="none";
+ addMessage("ai",
+  "আমি SweetTalk AI 💜\n"+
+  "Founder & CEO: Mohammad Bulbul Ahmed\n"+
+  "AI Technology: Google Gemini"
+ );
+});
+
+/* App start */
+updateViewport();
+
+if(!profile||!profile.userName||!profile.gender){
+ showOnboarding();
+}else{
+ updateProfileUI();
+ renderHistory();
+ initializeAI();
+}
 </script>
 </body>
 </html>
