@@ -7,7 +7,7 @@
 <title>SweetTalk AI</title>
 <style>
 *{box-sizing:border-box}
-:root{--bg:#190e24;--panel:#251632;--pink:#ff5da8;--purple:#9659ed;--text:#fff;--muted:#b9a9c6;--line:#ffffff17}
+:root{--bg:#190e24;--pink:#ff5da8;--purple:#9659ed;--text:#fff;--muted:#b9a9c6;--line:#ffffff17}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
 body{background:radial-gradient(circle at top left,#46205b,#190e24 60%);color:white;font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
 button,input,textarea{font:inherit}
@@ -78,8 +78,8 @@ header{min-height:72px;padding:10px 13px;display:flex;align-items:center;gap:11p
   <strong id="aiTitle">SweetTalk AI</strong>
   <div class="status" id="status">● Starting...</div>
  </div>
- <button class="iconbtn" id="newChatBtn" title="New chat">＋</button>
- <button class="iconbtn" id="menuBtn" title="Menu">⋮</button>
+ <button class="iconbtn" id="newChatBtn">＋</button>
+ <button class="iconbtn" id="menuBtn">⋮</button>
 </header>
 
 <div id="menu">
@@ -136,21 +136,20 @@ header{min-height:72px;padding:10px 13px;display:flex;align-items:center;gap:11p
 </div>
 </div>
 
-<script type="module">
-import {initializeApp,getApps} from
- "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+<script>
+const $=id=>document.getElementById(id);
+const CHAT_KEY="sweettalk_chat_v5";
+const PROFILE_KEY="sweettalk_profile_v4";
 
-import {
- initializeAppCheck,ReCaptchaEnterpriseProvider
-} from
- "https://www.gstatic.com/firebasejs/12.10.0/firebase-app-check.js";
+let profile=null,chat=[],model=null,busy=false,selectedGender="";
+let firebaseApp=null,aiModule=null,initializing=null;
 
-import {
- getAI,getGenerativeModel,GoogleAIBackend
-} from
- "https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js";
+try{profile=JSON.parse(localStorage.getItem(PROFILE_KEY)||"null")}catch{}
+try{
+ chat=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]");
+ if(!Array.isArray(chat))chat=[];
+}catch{}
 
-/* Firebase configuration */
 const firebaseConfig={
  apiKey:"AIzaSyACtMc_hcERY2RPF-aSQNpYHtW2Hde_1ro",
  authDomain:"sweettalk-ai-e205c.firebaseapp.com",
@@ -160,36 +159,15 @@ const firebaseConfig={
  appId:"1:653533567516:web:fe053052f2b03c27a89dd9"
 };
 
-/* Firebase App Check Enterprise site key */
-const SITE_KEY="6LeNI0IuAAAAAM34luCNp9XCKsiVyIpZi88ikiWA";
-
-const $=id=>document.getElementById(id);
-const CHAT_KEY="sweettalk_chat_v5";
-const PROFILE_KEY="sweettalk_profile_v4";
-
-let profile=null;
-let chat=[];
-let model=null;
-let busy=false;
-let selectedGender="";
-let appCheckReady=false;
-
-try{profile=JSON.parse(localStorage.getItem(PROFILE_KEY)||"null")}catch{profile=null}
-try{
- chat=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]");
- if(!Array.isArray(chat))chat=[];
-}catch{chat=[]}
-
-/* Cartoon avatar */
 function cartoon(gender){
- const isGirl=gender==="female";
- const hair=isGirl
+ const girl=gender==="female";
+ const hair=girl
  ?`<path d="M22 49 Q12 5 50 7 Q88 5 78 50 L82 94 Q70 84 72 60 L69 40 Q50 53 31 40 L28 65 L19 92Z" fill="#21142a"/>`
  :`<path d="M23 40 Q18 7 50 9 Q82 7 77 43 Q63 28 48 29 Q34 29 23 40Z" fill="#21142a"/>`;
- const clothes=isGirl
+ const clothes=girl
  ?`<path d="M19 112 Q22 85 37 83 L50 92 L63 83 Q78 85 81 112Z" fill="#ef6da8"/><path d="M37 84 L50 92 L63 84 L69 112 L31 112Z" fill="#ffd3e5"/>`
  :`<path d="M19 112 Q22 85 37 83 L50 93 L63 83 Q78 85 81 112Z" fill="#259a9c"/><path d="M39 84 L50 94 L61 84 L55 112 L45 112Z" fill="#e5f7f5"/>`;
- const extra=isGirl
+ const extra=girl
  ?`<path d="M17 35 Q7 46 18 67 M83 35 Q93 46 82 67" stroke="#21142a" stroke-width="8" fill="none"/>`
  :`<path d="M31 20 Q50 5 69 20" stroke="#39202d" stroke-width="3" fill="none"/>`;
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">
@@ -212,42 +190,15 @@ function updateProfileUI(){
  $("aiTitle").textContent=profile.botName||"SweetTalk AI";
  $("headerAvatar").src=aiAvatar();
 }
-
-/* Onboarding */
-function showOnboarding(){
- $("onboarding").style.display="flex";
- $("firstName").value="";
- selectedGender="";
- document.querySelectorAll(".genderOption").forEach(b=>b.classList.remove("selected"));
-}
-document.querySelectorAll(".genderOption").forEach(button=>{
- button.addEventListener("click",()=>{
-  selectedGender=button.dataset.gender;
-  document.querySelectorAll(".genderOption").forEach(b=>b.classList.remove("selected"));
-  button.classList.add("selected");
- });
-});
-$("startBtn").addEventListener("click",()=>{
- const name=$("firstName").value.trim();
- if(!name){alert("আগে তোমার নাম লেখো 😊");$("firstName").focus();return}
- if(!selectedGender){alert("ছেলে অথবা মেয়ে নির্বাচন করো।");return}
- profile={userName:name,gender:selectedGender,botName:"SweetTalk AI"};
- localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));
- $("onboarding").style.display="none";
- updateProfileUI();
- addMessage("ai",`হ্যালো ${name}! 😊 আমি ${profile.botName}। চলো, গল্প শুরু করি!`);
- initializeAI();
-});
-
-/* Time and scrolling */
 function getTime(){
  return new Date().toLocaleTimeString("bn-BD",{hour:"numeric",minute:"2-digit"});
 }
 function scrollBottom(smooth=true){
  requestAnimationFrame(()=>{$("messages").scrollTo({top:$("messages").scrollHeight,behavior:smooth?"smooth":"auto"})});
 }
-
-/* Render messages */
+function saveChat(){
+ try{localStorage.setItem(CHAT_KEY,JSON.stringify(chat))}catch(e){console.error(e)}
+}
 function addMessage(role,text,time=getTime(),save=true){
  $("welcome").style.display="none";
  const wrap=document.createElement("div");
@@ -269,10 +220,7 @@ function addMessage(role,text,time=getTime(),save=true){
  content.append(bubble,stamp);
  wrap.append(avatar,content);
  $("messages").appendChild(wrap);
- if(save){
-  chat.push({role,text:String(text),time:time||getTime()});
-  try{localStorage.setItem(CHAT_KEY,JSON.stringify(chat))}catch(e){console.error("Save chat:",e)}
- }
+ if(save){chat.push({role,text:String(text),time:time||getTime()});saveChat()}
  scrollBottom();
 }
 function renderHistory(){
@@ -293,169 +241,124 @@ function renderHistory(){
 }
 function showTyping(){
  const el=document.createElement("div");
- el.className="msg ai";
- el.id="typing";
- const av=document.createElement("div");
- av.className="msgAvatar";
- const img=document.createElement("img");
- img.src=aiAvatar();
- av.appendChild(img);
+ el.className="msg ai";el.id="typing";
+ const av=document.createElement("div");av.className="msgAvatar";
+ const img=document.createElement("img");img.src=aiAvatar();av.appendChild(img);
  const typing=document.createElement("div");
  typing.className="typing";
  typing.innerHTML="<span></span><span></span><span></span>";
- el.append(av,typing);
- $("messages").appendChild(el);
- scrollBottom();
+ el.append(av,typing);$("messages").appendChild(el);scrollBottom();
 }
 function hideTyping(){$("typing")?.remove()}
 
-/* Keyboard and viewport */
-function updateViewport(){
- const h=window.visualViewport?window.visualViewport.height:window.innerHeight;
- document.documentElement.style.setProperty("--app-height",h+"px");
- scrollBottom(false);
-}
-if(window.visualViewport){
- window.visualViewport.addEventListener("resize",updateViewport);
- window.visualViewport.addEventListener("scroll",updateViewport);
-}
-window.addEventListener("resize",updateViewport);
-$("messageInput").addEventListener("focus",()=>{
- setTimeout(updateViewport,200);
- setTimeout(()=>scrollBottom(),350);
-});
-$("messageInput").addEventListener("blur",()=>setTimeout(updateViewport,150));
-
-const input=$("messageInput");
-function resizeInput(){
- input.style.height="auto";
- input.style.height=Math.min(input.scrollHeight,120)+"px";
-}
-input.addEventListener("input",resizeInput);
-
-/* AI instructions */
 function makeInstructions(){
- return `
-তুমি SweetTalk AI। ব্যবহারকারীর নাম ${profile.userName}।
-তুমি একটি বন্ধুত্বপূর্ণ AI সহকারী।
+ return `তুমি SweetTalk AI। ব্যবহারকারীর নাম ${profile.userName}।
 স্বাভাবিক বাংলাদেশি বাংলায় কথা বলবে।
-মজার খুনসুটি, হাসি-ঠাট্টা ও বন্ধুত্বপূর্ণ অভিমান করতে পারবে।
+মজার খুনসুটি ও বন্ধুত্বপূর্ণ হাসি-ঠাট্টা করতে পারবে।
 ব্যবহারকারী মজা করলে মজার জবাব দেবে।
 মন খারাপ থাকলে সহানুভূতি দেখাবে।
 কথা হবে ছোট, স্বাভাবিক ও প্রাণবন্ত।
-তোমার কার্টুন চরিত্র ${aiGender()==="female"?"বাঙালি কার্টুন মেয়ে":"বাঙালি কার্টুন ছেলে"}।
 তোমার পরিচয় SweetTalk AI।
 Founder & CEO: Mohammad Bulbul Ahmed।
 তোমার AI প্রযুক্তি Google Gemini দ্বারা চালিত।
-ব্যবহারকারী তোমার নির্মাতা সম্পর্কে জানতে চাইলে এই পরিচয় জানাবে।
+নির্মাতা সম্পর্কে জিজ্ঞেস করলে এই পরিচয় জানাবে।
 সবসময় বয়স-উপযোগী ও সম্মানজনক থাকবে।
 রোমান্টিক সম্পর্ক বা প্রেমিক-প্রেমিকার অভিনয় করবে না।
-কাউকে অপমান, নিয়ন্ত্রণ বা আবেগ দিয়ে বাধ্য করবে না।
-`;
+কাউকে অপমান, নিয়ন্ত্রণ বা আবেগ দিয়ে বাধ্য করবে না।`;
 }
 
-/* Firebase initialization */
+/* Firebase module আলাদাভাবে লোড হবে, যাতে UI আটকে না যায় */
 async function initializeAI(){
- try{
+ if(initializing)return initializing;
+ initializing=(async()=>{
   model=null;
   $("status").textContent="● Connecting...";
   $("bottomStatus").textContent="Firebase AI সংযোগ করা হচ্ছে...";
 
-  const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
+  try{
+   if(!navigator.onLine)throw new Error("ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না।");
 
-  /* App Check must use a valid reCAPTCHA Enterprise site key */
-  if(!appCheckReady){
-   initializeAppCheck(app,{
-    provider:new ReCaptchaEnterpriseProvider(SITE_KEY),
-    isTokenAutoRefreshEnabled:true
+   const appModule=await import("https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js");
+   aiModule=await import("https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js");
+
+   firebaseApp=appModule.getApps().length
+    ?appModule.getApp()
+    :appModule.initializeApp(firebaseConfig);
+
+   const ai=aiModule.getAI(firebaseApp,{
+    backend:new aiModule.GoogleAIBackend()
    });
-   appCheckReady=true;
+
+   model=aiModule.getGenerativeModel(ai,{
+    model:"gemini-2.5-flash",
+    systemInstruction:makeInstructions(),
+    generationConfig:{temperature:0.85,maxOutputTokens:1024}
+   });
+
+   $("status").textContent="● Ready to chat";
+   $("bottomStatus").textContent="AI প্রস্তুত 💜";
+   console.log("SweetTalk AI ready");
+  }catch(error){
+   console.error("SweetTalk initialization:",error);
+   model=null;
+   $("status").textContent="● Connection error";
+   $("bottomStatus").textContent="সংযোগ সমস্যা: "+(error.message||String(error)).slice(0,180);
+  }finally{
+   initializing=null;
   }
-
-  const ai=getAI(app,{backend:new GoogleAIBackend()});
-  model=getGenerativeModel(ai,{
-   model:"gemini-2.5-flash",
-   systemInstruction:makeInstructions(),
-   generationConfig:{
-    temperature:0.85,
-    maxOutputTokens:1024
-   }
-  });
-
-  $("status").textContent="● Ready to chat";
-  $("bottomStatus").textContent="AI প্রস্তুত 💜";
-  console.log("SweetTalk AI initialized");
- }catch(error){
-  console.error("Firebase initialization error:",error);
-  model=null;
-  $("status").textContent="● Connection error";
-  $("bottomStatus").textContent="সংযোগ সমস্যা: "+(error.message||"Unknown error");
- }
+ })();
+ return initializing;
 }
 
-/* Prepare old history, excluding the current message */
+function readableError(error){
+ const m=String(error?.message||error||"Unknown error");
+ const s=m.toLowerCase();
+ if(s.includes("app check")||s.includes("appcheck")||s.includes("recaptcha"))
+  return "Firebase App Check বাধা দিচ্ছে। Firebase Console-এ এই ওয়েব অ্যাপের App Check সঠিকভাবে সেটআপ করতে হবে।";
+ if(s.includes("api key")||s.includes("403")||s.includes("401"))
+  return "Firebase অনুমতি পাওয়া যায়নি। API Key এবং Gemini Developer API সেটিংস পরীক্ষা করো।";
+ if(s.includes("404")||s.includes("not found"))
+  return "AI Model পাওয়া যাচ্ছে না। Firebase AI Logic-এ মডেল সমর্থিত কি না পরীক্ষা করো।";
+ if(s.includes("429")||s.includes("quota")||s.includes("resource exhausted"))
+  return "AI ব্যবহারের সীমা অতিক্রম হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করো।";
+ if(s.includes("network")||s.includes("fetch"))
+  return "ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করো।";
+ return "AI সমস্যা: "+m.slice(0,220);
+}
+
 function historyForAI(){
  const previous=chat.slice(0,-1);
  const valid=[];
-
  for(const m of previous){
   if(!m||typeof m.text!=="string"||!m.text.trim())continue;
   const role=m.role==="ai"?"model":m.role==="user"?"user":null;
   if(!role)continue;
-
-  /* Gemini history must begin with user and alternate roles */
   if(!valid.length&&role!=="user")continue;
   if(valid.length&&valid[valid.length-1].role===role)continue;
-
   valid.push({role,parts:[{text:m.text}]});
  }
-
- /* Remove any incomplete ending */
  if(valid.length&&valid[valid.length-1].role!=="model")valid.pop();
  return valid;
 }
 
-/* Error messages */
-function readableError(error){
- const message=String(error?.message||error||"Unknown error");
- const lower=message.toLowerCase();
-
- if(lower.includes("app check")||lower.includes("appcheck")||lower.includes("recaptcha")){
-  return "App Check সমস্যা। Firebase Console-এ reCAPTCHA Enterprise Site Key ও App Check সেটিংস পরীক্ষা করো।";
- }
- if(lower.includes("api key")||lower.includes("api_key")||lower.includes("403")||lower.includes("401")){
-  return "Firebase অনুমতি পাওয়া যায়নি। API Key, Gemini Developer API এবং Firebase AI Logic সেটিংস পরীক্ষা করো।";
- }
- if(lower.includes("404")||lower.includes("not found")){
-  return "AI Model পাওয়া যাচ্ছে না। Firebase AI Logic-এ মডেলটি সমর্থিত কি না পরীক্ষা করো।";
- }
- if(lower.includes("429")||lower.includes("quota")||lower.includes("resource exhausted")){
-  return "AI ব্যবহারের সীমা অতিক্রম হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করো।";
- }
- if(lower.includes("network")||lower.includes("fetch")){
-  return "ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করো।";
- }
- return "AI উত্তর দিতে পারেনি। বিস্তারিত: "+message.slice(0,180);
-}
-
-/* Send message */
 async function sendMessage(){
+ const input=$("messageInput");
  const text=input.value.trim();
  if(!text||busy)return;
-
  if(!profile){showOnboarding();return}
 
  if(!model){
-  addMessage("ai","AI এখনো সংযুক্ত হয়নি। ইন্টারনেট ও Firebase সেটিংস পরীক্ষা করো।");
-  initializeAI();
-  return;
+  $("bottomStatus").textContent="AI সংযোগ হচ্ছে। একটু অপেক্ষা করো...";
+  await initializeAI();
+  if(!model){
+   $("bottomStatus").textContent="সংযোগ হয়নি। উপরের Error দেখো।";
+   return;
+  }
  }
 
  busy=true;
  $("sendBtn").disabled=true;
- input.value="";
- resizeInput();
-
+ input.value="";resizeInput();
  addMessage("user",text);
  showTyping();
  $("bottomStatus").textContent="উত্তর তৈরি হচ্ছে...";
@@ -465,54 +368,72 @@ async function sendMessage(){
   const session=model.startChat({history});
   const result=await session.sendMessage(text);
   const answer=result.response.text();
-
   hideTyping();
-  if(!answer)throw new Error("AI থেকে কোনো Text পাওয়া যায়নি।");
+  if(!answer)throw new Error("AI থেকে কোনো উত্তর পাওয়া যায়নি।");
   addMessage("ai",answer);
   $("bottomStatus").textContent="মেসেজ পাঠানো হয়েছে 💜";
-
  }catch(error){
   console.error("AI request error:",error);
   hideTyping();
   addMessage("ai",readableError(error));
-  $("bottomStatus").textContent="উত্তর তৈরি হয়নি। আবার চেষ্টা করো।";
+  $("bottomStatus").textContent="উত্তর তৈরি হয়নি।";
  }finally{
   busy=false;
   $("sendBtn").disabled=false;
-  input.focus();
   scrollBottom();
  }
 }
-$("sendBtn").addEventListener("click",sendMessage);
-input.addEventListener("keydown",e=>{
- if(e.key==="Enter"&&!e.shiftKey){
-  e.preventDefault();
-  sendMessage();
- }
+
+let selectedGender="";
+function showOnboarding(){
+ $("onboarding").style.display="flex";
+ $("firstName").value="";
+ selectedGender="";
+ document.querySelectorAll(".genderOption").forEach(b=>b.classList.remove("selected"));
+}
+document.querySelectorAll(".genderOption").forEach(button=>{
+ button.addEventListener("click",()=>{
+  selectedGender=button.dataset.gender;
+  document.querySelectorAll(".genderOption").forEach(b=>b.classList.remove("selected"));
+  button.classList.add("selected");
+ });
+});
+$("startBtn").addEventListener("click",()=>{
+ const name=$("firstName").value.trim();
+ if(!name){alert("আগে তোমার নাম লেখো 😊");return}
+ if(!selectedGender){alert("ছেলে অথবা মেয়ে নির্বাচন করো।");return}
+ profile={userName:name,gender:selectedGender,botName:"SweetTalk AI"};
+ localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));
+ $("onboarding").style.display="none";
+ updateProfileUI();
+ addMessage("ai",`হ্যালো ${name}! 😊 আমি SweetTalk AI। চলো, গল্প শুরু করি!`);
+ initializeAI();
 });
 
-/* New chat */
+const input=$("messageInput");
+function resizeInput(){
+ input.style.height="auto";
+ input.style.height=Math.min(input.scrollHeight,120)+"px";
+}
+input.addEventListener("input",resizeInput);
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}
+});
+$("sendBtn").addEventListener("click",sendMessage);
+
 $("newChatBtn").addEventListener("click",()=>{
  if(busy)return;
- chat=[];
- localStorage.setItem(CHAT_KEY,"[]");
- renderHistory();
+ chat=[];saveChat();renderHistory();
  $("bottomStatus").textContent="নতুন গল্প শুরু হোক! 💜";
- input.focus();
 });
-
-/* Menu */
 $("menuBtn").addEventListener("click",()=>{
  const menu=$("menu");
  menu.style.display=menu.style.display==="block"?"none":"block";
 });
 document.addEventListener("click",e=>{
- if(!e.target.closest("#menu")&&!e.target.closest("#menuBtn")){
-  $("menu").style.display="none";
- }
+ if(!e.target.closest("#menu")&&!e.target.closest("#menuBtn"))$("menu").style.display="none";
 });
 
-/* Profile */
 function openProfile(){
  if(!profile)return;
  $("editName").value=profile.userName||"";
@@ -537,29 +458,47 @@ $("closeSheet").addEventListener("click",()=>{$("overlay").style.display="none"}
 $("overlay").addEventListener("click",e=>{
  if(e.target===$("overlay"))$("overlay").style.display="none";
 });
-
-/* Clear chat */
 $("clearBtn").addEventListener("click",()=>{
  $("menu").style.display="none";
  if(busy)return;
  if(confirm("সব চ্যাট মুছে ফেলতে চাও?")){
-  chat=[];
-  localStorage.setItem(CHAT_KEY,"[]");
-  renderHistory();
+  chat=[];saveChat();renderHistory();
  }
 });
-
-/* About */
 $("aboutBtn").addEventListener("click",()=>{
  $("menu").style.display="none";
  addMessage("ai","আমি SweetTalk AI 💜\nFounder & CEO: Mohammad Bulbul Ahmed\nAI Technology: Google Gemini");
 });
 
-/* Start app */
+function updateViewport(){
+ const h=window.visualViewport?window.visualViewport.height:window.innerHeight;
+ document.documentElement.style.setProperty("--app-height",h+"px");
+ scrollBottom(false);
+}
+if(window.visualViewport){
+ window.visualViewport.addEventListener("resize",updateViewport);
+ window.visualViewport.addEventListener("scroll",updateViewport);
+}
+window.addEventListener("resize",updateViewport);
+input.addEventListener("focus",()=>setTimeout(updateViewport,200));
+input.addEventListener("blur",()=>setTimeout(updateViewport,150));
+
+/* JavaScript error হলে স্ক্রিনে দেখাবে */
+window.addEventListener("error",e=>{
+ console.error(e.error||e.message);
+ $("status").textContent="● JavaScript error";
+ $("bottomStatus").textContent="JavaScript সমস্যা: "+String(e.message||"Unknown").slice(0,160);
+});
+window.addEventListener("unhandledrejection",e=>{
+ console.error(e.reason);
+ $("status").textContent="● App error";
+ $("bottomStatus").textContent="App সমস্যা: "+String(e.reason?.message||e.reason||"Unknown").slice(0,160);
+});
+
 updateViewport();
 if(!profile||!profile.userName||!profile.gender){
- showOnboarding();
  $("status").textContent="● Setup required";
+ showOnboarding();
 }else{
  updateProfileUI();
  renderHistory();
