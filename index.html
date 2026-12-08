@@ -194,7 +194,7 @@ try {
 
   const ai = getAI(firebaseApp, { backend: new GoogleAIBackend() });
   model = getGenerativeModel(ai, {
-    model: "gemini-2.5-flash",
+    model: "gemini-3.5-flash-lite",
     systemInstruction: `তুমি SweetTalk AI-এর বন্ধুসুলভ, সহায়ক এবং সম্মানজনক AI companion। ব্যবহারকারীর ভাষা বাংলা হলে স্বাভাবিক বাংলাদেশি বাংলায়, ইংরেজি হলে ইংরেজিতে উত্তর দেবে। উত্তর সংক্ষিপ্ত, পরিষ্কার ও সহানুভূতিশীল রাখবে। তুমি AI—মানুষ নও। কোনো রোমান্টিক সম্পর্ক, যৌন বিষয় বা অনুপযুক্ত কথোপকথনে যাবে না। ব্যবহারকারী বিপদে পড়লে নিরাপদ ও বিশ্বস্ত বড় কারও সাহায্য নিতে বলবে।`
   });
   aiReady = true;
