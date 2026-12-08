@@ -223,10 +223,24 @@ async function sendMessage() {
   $("sendBtn").disabled = true;
   showTyping(true);
   try {
-    const history = messages.slice(0, -1).map(m => ({
-      role: m.role,
-      parts: [{ text: m.text }]
-    }));
+    // Gemini history must begin with a user message, never the welcome message.
+    const history = messages.slice(0, -1)
+      .filter(m => m && (m.role === "user" || m.role === "model") && typeof m.text === "string")
+      .map(m => ({
+        role: m.role,
+        parts: [{ text: m.text }]
+      }));
+
+    // Remove any leading AI messages saved from the welcome screen or older chats.
+    while (history.length > 0 && history[0].role !== "user") {
+      history.shift();
+    }
+
+    // Keep only a valid user/model turn sequence and remove an unfinished final user turn.
+    while (history.length > 0 && history[history.length - 1].role !== "model") {
+      history.pop();
+    }
+
     const chatSession = model.startChat({ history });
     const result = await chatSession.sendMessage(text);
     const answer = result.response.text();
