@@ -137,18 +137,32 @@ header{min-height:72px;padding:10px 13px;display:flex;align-items:center;gap:11p
 </div>
 
 <script>
+"use strict";
+
 const $=id=>document.getElementById(id);
 const CHAT_KEY="sweettalk_chat_v5";
 const PROFILE_KEY="sweettalk_profile_v4";
 
-let profile=null,chat=[],model=null,busy=false,selectedGender="";
-let firebaseApp=null,aiModule=null,initializing=null;
+let profile=null;
+let chat=[];
+let model=null;
+let busy=false;
+let selectedGender="";
+let firebaseApp=null;
+let initializing=null;
 
-try{profile=JSON.parse(localStorage.getItem(PROFILE_KEY)||"null")}catch{}
+try{
+ profile=JSON.parse(localStorage.getItem(PROFILE_KEY)||"null");
+}catch(error){
+ console.warn("Profile load error:",error);
+}
+
 try{
  chat=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]");
  if(!Array.isArray(chat))chat=[];
-}catch{}
+}catch(error){
+ chat=[];
+}
 
 const firebaseConfig={
  apiKey:"AIzaSyACtMc_hcERY2RPF-aSQNpYHtW2Hde_1ro",
@@ -183,8 +197,13 @@ function cartoon(gender){
  </svg>`;
  return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
 }
-function aiGender(){return profile?.gender==="male"?"female":"male"}
-function aiAvatar(){return cartoon(aiGender())}
+
+function aiGender(){
+ return profile?.gender==="male"?"female":"male";
+}
+function aiAvatar(){
+ return cartoon(aiGender());
+}
 function updateProfileUI(){
  if(!profile)return;
  $("aiTitle").textContent=profile.botName||"SweetTalk AI";
@@ -194,43 +213,64 @@ function getTime(){
  return new Date().toLocaleTimeString("bn-BD",{hour:"numeric",minute:"2-digit"});
 }
 function scrollBottom(smooth=true){
- requestAnimationFrame(()=>{$("messages").scrollTo({top:$("messages").scrollHeight,behavior:smooth?"smooth":"auto"})});
+ requestAnimationFrame(()=>{
+  $("messages").scrollTo({
+   top:$("messages").scrollHeight,
+   behavior:smooth?"smooth":"auto"
+  });
+ });
 }
 function saveChat(){
- try{localStorage.setItem(CHAT_KEY,JSON.stringify(chat))}catch(e){console.error(e)}
+ try{
+  localStorage.setItem(CHAT_KEY,JSON.stringify(chat));
+ }catch(error){
+  console.error("Chat save error:",error);
+ }
 }
 function addMessage(role,text,time=getTime(),save=true){
  $("welcome").style.display="none";
  const wrap=document.createElement("div");
  wrap.className="msg "+(role==="user"?"user":"ai");
+
  const avatar=document.createElement("div");
  avatar.className="msgAvatar";
+
  const img=document.createElement("img");
  img.alt=role==="user"?"User":"AI";
  img.src=role==="user"?cartoon(profile?.gender):aiAvatar();
  avatar.appendChild(img);
+
  const content=document.createElement("div");
  content.className="msgContent";
+
  const bubble=document.createElement("div");
  bubble.className="bubble";
- bubble.textContent=text;
+ bubble.textContent=String(text);
+
  const stamp=document.createElement("div");
  stamp.className="time";
  stamp.textContent=time||getTime();
+
  content.append(bubble,stamp);
  wrap.append(avatar,content);
  $("messages").appendChild(wrap);
- if(save){chat.push({role,text:String(text),time:time||getTime()});saveChat()}
+
+ if(save){
+  chat.push({role,text:String(text),time:time||getTime()});
+  saveChat();
+ }
  scrollBottom();
 }
 function renderHistory(){
  const box=$("messages");
  box.innerHTML="";
+
  if(!chat.length){
   box.appendChild($("welcome"));
   $("welcome").style.display="block";
   return;
  }
+
  $("welcome").style.display="none";
  chat.forEach(m=>{
   if(m&&["user","ai"].includes(m.role)&&typeof m.text==="string"){
@@ -241,15 +281,27 @@ function renderHistory(){
 }
 function showTyping(){
  const el=document.createElement("div");
- el.className="msg ai";el.id="typing";
- const av=document.createElement("div");av.className="msgAvatar";
- const img=document.createElement("img");img.src=aiAvatar();av.appendChild(img);
+ el.className="msg ai";
+ el.id="typing";
+
+ const av=document.createElement("div");
+ av.className="msgAvatar";
+
+ const img=document.createElement("img");
+ img.src=aiAvatar();
+ av.appendChild(img);
+
  const typing=document.createElement("div");
  typing.className="typing";
  typing.innerHTML="<span></span><span></span><span></span>";
- el.append(av,typing);$("messages").appendChild(el);scrollBottom();
+
+ el.append(av,typing);
+ $("messages").appendChild(el);
+ scrollBottom();
 }
-function hideTyping(){$("typing")?.remove()}
+function hideTyping(){
+ $("typing")?.remove();
+}
 
 function makeInstructions(){
  return `তুমি SweetTalk AI। ব্যবহারকারীর নাম ${profile.userName}।
@@ -267,19 +319,27 @@ Founder & CEO: Mohammad Bulbul Ahmed।
 কাউকে অপমান, নিয়ন্ত্রণ বা আবেগ দিয়ে বাধ্য করবে না।`;
 }
 
-/* Firebase module আলাদাভাবে লোড হবে, যাতে UI আটকে না যায় */
+/* Firebase SDK সংযোগ */
 async function initializeAI(){
  if(initializing)return initializing;
+
  initializing=(async()=>{
   model=null;
   $("status").textContent="● Connecting...";
   $("bottomStatus").textContent="Firebase AI সংযোগ করা হচ্ছে...";
 
   try{
-   if(!navigator.onLine)throw new Error("ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না।");
+   if(!navigator.onLine){
+    throw new Error("ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না।");
+   }
 
-   const appModule=await import("https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js");
-   aiModule=await import("https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js");
+   const appModule=await import(
+    "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js"
+   );
+
+   const aiModule=await import(
+    "https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js"
+   );
 
    firebaseApp=appModule.getApps().length
     ?appModule.getApp()
@@ -292,91 +352,125 @@ async function initializeAI(){
    model=aiModule.getGenerativeModel(ai,{
     model:"gemini-2.5-flash",
     systemInstruction:makeInstructions(),
-    generationConfig:{temperature:0.85,maxOutputTokens:1024}
+    generationConfig:{
+     temperature:0.85,
+     maxOutputTokens:1024
+    }
    });
 
    $("status").textContent="● Ready to chat";
    $("bottomStatus").textContent="AI প্রস্তুত 💜";
    console.log("SweetTalk AI ready");
+
   }catch(error){
    console.error("SweetTalk initialization:",error);
    model=null;
    $("status").textContent="● Connection error";
-   $("bottomStatus").textContent="সংযোগ সমস্যা: "+(error.message||String(error)).slice(0,180);
+   $("bottomStatus").textContent=
+    "সংযোগ সমস্যা: "+(error.message||String(error)).slice(0,180);
   }finally{
    initializing=null;
   }
  })();
+
  return initializing;
 }
 
 function readableError(error){
  const m=String(error?.message||error||"Unknown error");
  const s=m.toLowerCase();
- if(s.includes("app check")||s.includes("appcheck")||s.includes("recaptcha"))
-  return "Firebase App Check বাধা দিচ্ছে। Firebase Console-এ এই ওয়েব অ্যাপের App Check সঠিকভাবে সেটআপ করতে হবে।";
- if(s.includes("api key")||s.includes("403")||s.includes("401"))
+
+ if(s.includes("app check")||s.includes("appcheck")||s.includes("recaptcha")){
+  return "Firebase App Check বাধা দিচ্ছে। Firebase Console-এ App Check সেটিংস পরীক্ষা করতে হবে।";
+ }
+ if(s.includes("api key")||s.includes("403")||s.includes("401")){
   return "Firebase অনুমতি পাওয়া যায়নি। API Key এবং Gemini Developer API সেটিংস পরীক্ষা করো।";
- if(s.includes("404")||s.includes("not found"))
+ }
+ if(s.includes("404")||s.includes("not found")){
   return "AI Model পাওয়া যাচ্ছে না। Firebase AI Logic-এ মডেল সমর্থিত কি না পরীক্ষা করো।";
- if(s.includes("429")||s.includes("quota")||s.includes("resource exhausted"))
+ }
+ if(s.includes("429")||s.includes("quota")||s.includes("resource exhausted")){
   return "AI ব্যবহারের সীমা অতিক্রম হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করো।";
- if(s.includes("network")||s.includes("fetch"))
+ }
+ if(s.includes("network")||s.includes("fetch")){
   return "ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করো।";
+ }
  return "AI সমস্যা: "+m.slice(0,220);
 }
 
 function historyForAI(){
  const previous=chat.slice(0,-1);
  const valid=[];
+
  for(const m of previous){
   if(!m||typeof m.text!=="string"||!m.text.trim())continue;
+
   const role=m.role==="ai"?"model":m.role==="user"?"user":null;
   if(!role)continue;
   if(!valid.length&&role!=="user")continue;
   if(valid.length&&valid[valid.length-1].role===role)continue;
+
   valid.push({role,parts:[{text:m.text}]});
  }
- if(valid.length&&valid[valid.length-1].role!=="model")valid.pop();
+
+ if(valid.length&&valid[valid.length-1].role!=="model"){
+  valid.pop();
+ }
  return valid;
 }
 
 async function sendMessage(){
  const input=$("messageInput");
- const text=input.value.trim();
- if(!text||busy)return;
- if(!profile){showOnboarding();return}
+ const message=input.value.trim();
+
+ if(!message||busy)return;
+
+ if(!profile){
+  showOnboarding();
+  return;
+ }
 
  if(!model){
   $("bottomStatus").textContent="AI সংযোগ হচ্ছে। একটু অপেক্ষা করো...";
   await initializeAI();
+
   if(!model){
-   $("bottomStatus").textContent="সংযোগ হয়নি। উপরের Error দেখো।";
+   $("bottomStatus").textContent=
+    "সংযোগ হয়নি। উপরের Connection error দেখো।";
    return;
   }
  }
 
  busy=true;
  $("sendBtn").disabled=true;
- input.value="";resizeInput();
- addMessage("user",text);
+ input.value="";
+ resizeInput();
+
+ addMessage("user",message);
  showTyping();
  $("bottomStatus").textContent="উত্তর তৈরি হচ্ছে...";
 
  try{
   const history=historyForAI();
   const session=model.startChat({history});
-  const result=await session.sendMessage(text);
+  const result=await session.sendMessage(message);
   const answer=result.response.text();
+
   hideTyping();
-  if(!answer)throw new Error("AI থেকে কোনো উত্তর পাওয়া যায়নি।");
+
+  if(!answer){
+   throw new Error("AI থেকে কোনো উত্তর পাওয়া যায়নি।");
+  }
+
   addMessage("ai",answer);
   $("bottomStatus").textContent="মেসেজ পাঠানো হয়েছে 💜";
+
  }catch(error){
   console.error("AI request error:",error);
   hideTyping();
   addMessage("ai",readableError(error));
   $("bottomStatus").textContent="উত্তর তৈরি হয়নি।";
+
  }finally{
   busy=false;
   $("sendBtn").disabled=false;
@@ -384,26 +478,49 @@ async function sendMessage(){
  }
 }
 
-let selectedGender="";
 function showOnboarding(){
  $("onboarding").style.display="flex";
  $("firstName").value="";
  selectedGender="";
- document.querySelectorAll(".genderOption").forEach(b=>b.classList.remove("selected"));
+ document.querySelectorAll(".genderOption").forEach(button=>{
+  button.classList.remove("selected");
+ });
 }
+
 document.querySelectorAll(".genderOption").forEach(button=>{
  button.addEventListener("click",()=>{
   selectedGender=button.dataset.gender;
-  document.querySelectorAll(".genderOption").forEach(b=>b.classList.remove("selected"));
+  document.querySelectorAll(".genderOption").forEach(b=>{
+   b.classList.remove("selected");
+  });
   button.classList.add("selected");
  });
 });
+
 $("startBtn").addEventListener("click",()=>{
  const name=$("firstName").value.trim();
- if(!name){alert("আগে তোমার নাম লেখো 😊");return}
- if(!selectedGender){alert("ছেলে অথবা মেয়ে নির্বাচন করো।");return}
- profile={userName:name,gender:selectedGender,botName:"SweetTalk AI"};
- localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));
+
+ if(!name){
+  alert("আগে তোমার নাম লেখো 😊");
+  return;
+ }
+ if(!selectedGender){
+  alert("ছেলে অথবা মেয়ে নির্বাচন করো।");
+  return;
+ }
+
+ profile={
+  userName:name,
+  gender:selectedGender,
+  botName:"SweetTalk AI"
+ };
+
+ try{
+  localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));
+ }catch(error){
+  console.error(error);
+ }
+
  $("onboarding").style.display="none";
  updateProfileUI();
  addMessage("ai",`হ্যালো ${name}! 😊 আমি SweetTalk AI। চলো, গল্প শুরু করি!`);
@@ -411,99 +528,155 @@ $("startBtn").addEventListener("click",()=>{
 });
 
 const input=$("messageInput");
+
 function resizeInput(){
  input.style.height="auto";
  input.style.height=Math.min(input.scrollHeight,120)+"px";
 }
+
 input.addEventListener("input",resizeInput);
-input.addEventListener("keydown",e=>{
- if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}
+
+input.addEventListener("keydown",event=>{
+ if(event.key==="Enter"&&!event.shiftKey){
+  event.preventDefault();
+  sendMessage();
+ }
 });
+
 $("sendBtn").addEventListener("click",sendMessage);
 
 $("newChatBtn").addEventListener("click",()=>{
  if(busy)return;
- chat=[];saveChat();renderHistory();
+ chat=[];
+ saveChat();
+ renderHistory();
  $("bottomStatus").textContent="নতুন গল্প শুরু হোক! 💜";
 });
+
 $("menuBtn").addEventListener("click",()=>{
  const menu=$("menu");
  menu.style.display=menu.style.display==="block"?"none":"block";
 });
-document.addEventListener("click",e=>{
- if(!e.target.closest("#menu")&&!e.target.closest("#menuBtn"))$("menu").style.display="none";
+
+document.addEventListener("click",event=>{
+ if(!event.target.closest("#menu")&&!event.target.closest("#menuBtn")){
+  $("menu").style.display="none";
+ }
 });
 
 function openProfile(){
  if(!profile)return;
+
  $("editName").value=profile.userName||"";
  $("editGender").value=profile.gender||"male";
  $("editBotName").value=profile.botName||"SweetTalk AI";
  $("overlay").style.display="flex";
  $("menu").style.display="none";
 }
+
 $("profileBtn").addEventListener("click",openProfile);
+
 $("saveProfile").addEventListener("click",()=>{
  const name=$("editName").value.trim();
- if(!name){alert("নাম লিখো");return}
+
+ if(!name){
+  alert("নাম লিখো");
+  return;
+ }
+
  profile.userName=name;
  profile.gender=$("editGender").value;
  profile.botName=$("editBotName").value.trim()||"SweetTalk AI";
- localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));
+
+ try{
+  localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));
+ }catch(error){
+  console.error(error);
+ }
+
  updateProfileUI();
  $("overlay").style.display="none";
  initializeAI();
 });
-$("closeSheet").addEventListener("click",()=>{$("overlay").style.display="none"});
-$("overlay").addEventListener("click",e=>{
- if(e.target===$("overlay"))$("overlay").style.display="none";
+
+$("closeSheet").addEventListener("click",()=>{
+ $("overlay").style.display="none";
 });
-$("clearBtn").addEventListener("click",()=>{
- $("menu").style.display="none";
- if(busy)return;
- if(confirm("সব চ্যাট মুছে ফেলতে চাও?")){
-  chat=[];saveChat();renderHistory();
+
+$("overlay").addEventListener("click",event=>{
+ if(event.target===$("overlay")){
+  $("overlay").style.display="none";
  }
 });
+
+$("clearBtn").addEventListener("click",()=>{
+ $("menu").style.display="none";
+
+ if(busy)return;
+
+ if(confirm("সব চ্যাট মুছে ফেলতে চাও?")){
+  chat=[];
+  saveChat();
+  renderHistory();
+ }
+});
+
 $("aboutBtn").addEventListener("click",()=>{
  $("menu").style.display="none";
- addMessage("ai","আমি SweetTalk AI 💜\nFounder & CEO: Mohammad Bulbul Ahmed\nAI Technology: Google Gemini");
+ addMessage(
+  "ai",
+  "আমি SweetTalk AI 💜\nFounder & CEO: Mohammad Bulbul Ahmed\nAI Technology: Google Gemini"
+ );
 });
 
 function updateViewport(){
- const h=window.visualViewport?window.visualViewport.height:window.innerHeight;
- document.documentElement.style.setProperty("--app-height",h+"px");
+ const height=window.visualViewport
+  ?window.visualViewport.height
+  :window.innerHeight;
+
+ document.documentElement.style.setProperty("--app-height",height+"px");
  scrollBottom(false);
 }
+
 if(window.visualViewport){
  window.visualViewport.addEventListener("resize",updateViewport);
  window.visualViewport.addEventListener("scroll",updateViewport);
 }
+
 window.addEventListener("resize",updateViewport);
 input.addEventListener("focus",()=>setTimeout(updateViewport,200));
 input.addEventListener("blur",()=>setTimeout(updateViewport,150));
 
-/* JavaScript error হলে স্ক্রিনে দেখাবে */
-window.addEventListener("error",e=>{
- console.error(e.error||e.message);
+/* JavaScript error screen-এ দেখাবে */
+window.addEventListener("error",event=>{
+ console.error(event.error||event.message);
  $("status").textContent="● JavaScript error";
- $("bottomStatus").textContent="JavaScript সমস্যা: "+String(e.message||"Unknown").slice(0,160);
-});
-window.addEventListener("unhandledrejection",e=>{
- console.error(e.reason);
- $("status").textContent="● App error";
- $("bottomStatus").textContent="App সমস্যা: "+String(e.reason?.message||e.reason||"Unknown").slice(0,160);
+ $("bottomStatus").textContent=
+  "JavaScript সমস্যা: "+String(event.message||"Unknown").slice(0,160);
 });
 
-updateViewport();
-if(!profile||!profile.userName||!profile.gender){
- $("status").textContent="● Setup required";
- showOnboarding();
-}else{
- updateProfileUI();
- renderHistory();
- initializeAI();
+window.addEventListener("unhandledrejection",event=>{
+ console.error(event.reason);
+ $("status").textContent="● App error";
+ $("bottomStatus").textContent=
+  "App সমস্যা: "+String(event.reason?.message||event.reason||"Unknown").slice(0,160);
+});
+
+/* App startup */
+function bootApp(){
+ updateViewport();
+
+ if(!profile||!profile.userName||!profile.gender){
+  $("status").textContent="● Setup required";
+  showOnboarding();
+ }else{
+  updateProfileUI();
+  renderHistory();
+  initializeAI();
+ }
 }
+
+bootApp();
 </script>
 </body>
 </html>
